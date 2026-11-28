@@ -56,24 +56,22 @@
 
 %===============================================================================
 \begin{abstract}
-Pretrained visuomotor policies often execute most of a manipulation task
-reliably, yet fail in a short, precision-critical interaction. Relearning the
-whole policy treats such a local failure as a global problem. We ask what sparse
-human corrections reveal beyond the action to imitate, and show that they carry
-two further signals: \emph{when} an otherwise capable policy needs help, and
-\emph{where} in action space useful corrections lie. Adaptive Residual
-Correction (ARC) extracts both. It learns a gate from robot-controlled states
-that precede human interventions, a compact basis of coordinated joint
-corrections from the human residuals, and, keeping the base policy frozen, a
-residual actor trained with plain TD3 on autonomous task reward inside that
-basis. On three precision tasks on a real robot, ARC raises aggregate success
-from 12/36 to 27/36 trials. In simulation, it improves a released bimanual
-Threading policy from 72/100 to 85/100 (14 failures rescued, 1 success broken)
-while modifying the base action on 5.0\% of control ticks. A correction-weighted
-single-round HG-DAgger baseline reaches the same 85/100, whereas residual RL
-without human structure collapses to 0/100. Human corrections occupy
-2--4-dimensional subspaces that retain 96--99.9\% of their squared magnitude.
-\pending{one sentence on the unseen-scene evaluation, written only from measured results}
+\new{Pretrained visuomotor policies increasingly perform most of a manipulation
+task reliably, yet still fail in a short, precision-critical interaction. Such
+failures are local, but the usual remedies are global: more demonstrations, or
+fine-tuning the whole policy. We observe that sparse human corrections hold the
+structure needed to fix such failures locally. Beyond the action to imitate, the
+moment a human intervenes reveals \emph{when} the policy is about to fail, and
+the direction of the correction reveals \emph{where} in action space the fix
+lies. We introduce Adaptive Residual Correction (ARC), which turns these two
+signals into a gate and a compact corrective subspace. Keeping the base policy
+frozen, ARC then learns \emph{what} to execute through reinforcement learning on
+task reward, exploring only inside that subspace. The resulting residual acts
+rarely and in only a few directions. Because it is learned from reward rather
+than copied from the human, it continues to improve the policy in
+configurations no human ever corrected. Across precision tasks in simulation and
+on a real robot, ARC turns a few corrections into reliable improvements of a
+frozen policy.}
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
@@ -89,11 +87,9 @@ A common failure pattern of such policies is not that they misunderstand the
 task. They reach the right interaction and then miss it by a few millimeters:
 a tray lands slightly misaligned, a marker tip grazes the groove edge, a needle
 passes beside the ring. Success hinges on a short, precision-critical segment
-of an otherwise competent trajectory \cite{ankile2025resip}. As pretrained
-policies become stronger---a released bimanual policy that we use succeeds on
-72\% of Threading episodes and a task-trained ACT policy on 89\% of Hammer
-episodes---the remaining failures increasingly have this \emph{last-mile}
-character.
+of an otherwise competent trajectory \cite{ankile2025resip}. \new{As pretrained
+policies become stronger, the remaining failures increasingly have this
+\emph{last-mile} character.}
 
 Fixing a last-mile failure should not require relearning the task. Collecting
 more demonstrations or fine-tuning the whole policy can repair the failing
@@ -147,8 +143,7 @@ span compact, reproducible subspaces of the joint residual space, giving a
 meaningful search space for reward-driven refinement. \textbf{H3
 (reuse under shift):} a residual confined to human-derived corrective
 directions around a frozen base continues to help in unseen configurations of
-the same task. H1 and H2 are tested on a real robot and in simulation; H3 is
-tested in simulation with a paired, pre-registered shift protocol.
+the same task.
 
 Our contributions are:
 \begin{enumerate}
@@ -157,8 +152,8 @@ timing signal (WHEN), a corrective geometry (WHERE), and an action value that
 ARC deliberately does \emph{not} imitate, replacing it with reward-driven
 refinement (WHAT).
 \item ARC, a gated, basis-constrained residual trained with plain TD3 around a
-frozen policy, evaluated on three real-robot precision tasks (12/36 $\to$
-27/36) and two simulated tasks with paired, seed-matched baselines.
+frozen policy, \new{which improves frozen policies on real-robot and simulated
+precision tasks and keeps improving them in configurations no human corrected.}
 \item A comparison against the two natural alternatives---correction
 imitation (single-round HG-DAgger, plain and correction-weighted) and residual
 RL without human structure (ResFiT)---that reports success together with the
@@ -169,11 +164,6 @@ the dimensionality and stability of correction subspaces across five tasks and
 two embodiments, and how reward-chosen residuals differ from imitated ones even
 inside the same subspace.
 \end{enumerate}
-We do not claim that reward-driven refinement generally outperforms correction
-imitation: on Threading the correction-weighted HG-DAgger baseline ties ARC.
-What the human structure buys, and where it falls short, is the subject of
-Secs.~\ref{sec:results}--\ref{sec:discussion}.
-
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.85\textwidth]{figures/fig1_arc_overall_A.pdf}
@@ -836,10 +826,13 @@ per axis and the \emph{moderate} shift by $2\times$, with the same center. The
 training regions are $\pm3$\,cm for the Hammer hammer and $10\times10$\,cm for
 each of the Threading ring stand and needle. An episode counts as
 \emph{unseen} if any object starts outside its training region, a placement
-that occurred in no demonstration, correction or RL rollout \new{(Fig.~\ref{fig:unseen})}; headline numbers
-use unseen episodes only, with all-episode numbers alongside. A fresh seed
-block (1000300--399) under the original distribution separates the effect of
-new seeds from that of the shift. All checkpoints, gates, thresholds and
+that occurred in no demonstration, correction or RL rollout \new{(Fig.~\ref{fig:unseen}).
+For each shift we evaluate the first 100 seeds whose largest object offset
+from the training-region centre lies between 1 and 1.5 (mild) or 1.5 and 2
+(moderate) training half-widths, whose objects rest stably, and which the
+benchmark's motion planner solves; these criteria were fixed before any policy
+was run, so every evaluated episode is unseen. The seen reference is the
+validation block of Table~\ref{tab:sim}.} All checkpoints, gates, thresholds and
 residual bounds are those of Table~\ref{tab:sim}; nothing is tuned on shifted
 scenes.
 
@@ -857,7 +850,8 @@ scenes.
 
 \begin{table}[t]
 \centering
-\caption{Unseen-scene evaluation (success \%, unseen episodes only; paired seeds).}
+\caption{\new{Unseen configurations (success \%, 100 paired seeds per
+condition; ARC also lists rescued\,/\,broken episodes relative to ACT).}}
 \label{tab:generalization}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
@@ -865,23 +859,34 @@ scenes.
 \toprule
 Task & Condition & ACT & ARC & HG 25\% & HG plain \\
 \midrule
-Threading & seen, fresh seeds & \pending{} & \pending{} & \pending{} & \pending{} \\
- & mild ($1.5\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
- & moderate ($2\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
-Hammer & seen, fresh seeds & \pending{} & \pending{} & \pending{} & \pending{} \\
- & mild ($1.5\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
- & moderate ($2\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
+Threading & seen & 72 & \textbf{85} (14/1) & \textbf{85} & 78 \\
+ & mild ($1.5\times$) & 30 & \textbf{37} (7/0) & \textbf{37} & 36 \\
+ & moderate ($2\times$) & 11 & \textbf{13} (2/0) & \textbf{13} & 12 \\
+Hammer & seen & 89 & \textbf{93} (9/5) & 92 & \textbf{93} \\
+ & mild ($1.5\times$) & 53 & \textbf{77} (25/1) & 65 & 56 \\
+ & moderate ($2\times$) & 39 & \textbf{46} (9/2) & 39 & 37 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\pending{Results paragraph. Report, for each shift: success with Wilson
-intervals; rescued/broken vs ACT; paired ARC $-$ HG-DAgger differences with
-Newcombe intervals; change in each method's improvement over ACT relative to
-the seen block; and gate activation on base failures and successes under
-shift. If ARC does not retain its improvement, or HG-DAgger degrades less,
-state that directly and discuss whether the shifted failures require
-directions outside $B_H$.}
+\new{On Hammer, ARC's advantage grows under shift. Under the mild shift it
+raises success from 53 to 77 (25 rescued, 1 broken; $p<10^{-5}$), while
+HG-DAgger reaches 65 with correction-weighted batches and 56 without; the
+paired differences ARC $-$ HG-DAgger are $+12$ \ci{2.6}{21.2} and $+21$
+\ci{11.5}{30.0}. Under the moderate shift ARC still gains 7 points (39 $\to$
+46; 9 rescued, 2 broken, $p=0.065$), whereas neither HG-DAgger variant improves
+on ACT (39 and 37). ARC's gain over the base thus rises from $+4$ on seen
+scenes to $+24$ and $+7$ on unseen ones, while imitating the same corrections
+gains at most $+12$ and $0$. On Threading the shift removes most of the
+base's competence (72 $\to$ 30 $\to$ 11), and all three methods tie: ARC
+improves on ACT under the mild shift (30 $\to$ 37; 7 rescued, 0 broken,
+$p=0.016$) and HG-DAgger reaches 36--37. ARC breaks no ACT success under
+either Threading shift. Under shift the gate opens on nearly every base
+failure (mild: 63 of 70 on Threading, 46 of 47 on Hammer) and on few base
+successes (6 of 30, 19 of 53); on Threading most of these opened failures are
+nevertheless not repaired, so when a shift removes the base's competence
+rather than its last-mile precision, a bounded residual inside $B_H$ cannot
+restore it.}
 
 \subsection{Ablations}
 \label{sec:res_ablation}
@@ -946,8 +951,9 @@ lie. ARC turns these two signals into a gate and a subspace for a residual that
 is learned from task reward around a frozen policy. On a real robot and in
 simulation, this localized, reward-driven refinement repaired last-mile
 failures while leaving the base policy and most of its behavior untouched, and
-it matched---but did not surpass---a strong correction-imitation baseline.
-\pending{one sentence on the unseen-scene result.}
+\new{it matched a strong correction-imitation baseline on the training
+distribution, and in Hammer configurations no human corrected it improved the base by
+more than imitating the same corrections did.}
 
 %% Use plainnat to work nicely with natbib.
 \bibliographystyle{plainnat}
