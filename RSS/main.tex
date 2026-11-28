@@ -1,7 +1,10 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{times}
 
-% ARC paper -- RSS 2027 submission format (IEEEtran conference, two columns).
+% ARC paper -- RSS 2027, FULL-LENGTH version (no page limit).
+% The 5+1 Stage 1 submission will be derived from this file later.
+% Values that are still being measured are typeset with \pending{...} (red);
+% none may remain in a submitted PDF.
 
 % numbers option provides compact numerical references in the text.
 \usepackage[numbers]{natbib}
@@ -30,10 +33,17 @@
 }
 \fi
 
-% Professor/labmate comments retained for revision history.
+% Advisor/labmate comment macros.
 \newcommand{\PRT}[1]{{\footnotesize\color{red}[{\bf PRT:} \textsf{#1}]}}
 \newcommand{\KZT}[1]{{\footnotesize\color{blue}[{\bf KZT:} \textsf{#1}]}}
 \newcommand{\FF}[1]{{\footnotesize\color{green}[{\bf FF:} \textsf{#1}]}}
+% Result not yet available. Must be resolved before any submission.
+\newcommand{\pending}[1]{{\color{red}[PENDING: #1]}}
+% Text added or rewritten since the last version the authors reviewed.
+% Set to {#1} to print everything in black.
+\newcommand{\new}[1]{{\color{blue}#1}}
+
+\newcommand{\ci}[2]{{\scriptsize[#1, #2]}}
 
 \begin{document}
 
@@ -42,82 +52,29 @@
 % You will get a Paper-ID when submitting a pdf file to the conference system
 \author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
 
-% Camera-ready authors:
-%\author{\authorblockN{Anukriti Singh\authorrefmark{1}\authorrefmark{3},
-%Maxime Caniot\authorrefmark{2},
-%Pratap Tokekar\authorrefmark{1} and
-%Firas Abi-Farraj\authorrefmark{2}}
-%\authorblockA{\authorrefmark{1}University of Maryland, College Park, MD, USA\\
-%Email: anukriti@umd.edu}
-%\authorblockA{\authorrefmark{2}Enchanted Tools, Paris, France}
-%\authorblockA{\authorrefmark{3}Work done during internship at Enchanted Tools.}}
-
 \maketitle
 
 %===============================================================================
 \begin{abstract}
-Imitation policies that reliably execute most of a manipulation trajectory can
-still fail in localized regions requiring last-mile precision. Updating the full
-policy or exploring residual actions everywhere treats this local failure as a
-global learning problem. We introduce \textbf{Adaptive Residual Correction
-(ARC)}, a lightweight post-training module that uses reinforcement learning
-(RL) to learn a residual correction on top of a frozen policy while using sparse
-human corrections to structure autonomous exploration. Rather than treating
-human corrections as imitation targets, ARC uses pre-intervention states to
-determine \emph{when} residual control should become active and correction
-geometry to determine \emph{where in residual action space} autonomous
-refinement should explore; task reward determines \emph{what} residual is
-ultimately executed. Across three precision-manipulation tasks on a real robot,
-ARC improves average task success from $33.3\%$ to $75.0\%$. The human
-corrections define task-dependent 2--3-dimensional subspaces of the seven-joint
-residual space that retain $96.0$--$97.7\%$ of squared correction magnitude.
-Together, these results show that sparse human corrections can localize and
-constrain autonomous post-training without requiring the observed correction
-itself to serve as the final action target
-(\href{https://anonymous.4open.science/w/arc-6DD5/}{link}).
+Pretrained visuomotor policies often execute most of a manipulation task
+reliably, yet fail in a short, precision-critical interaction. Relearning the
+whole policy treats such a local failure as a global problem. We ask what sparse
+human corrections reveal beyond the action to imitate, and show that they carry
+two further signals: \emph{when} an otherwise capable policy needs help, and
+\emph{where} in action space useful corrections lie. Adaptive Residual
+Correction (ARC) extracts both. It learns a gate from robot-controlled states
+that precede human interventions, a compact basis of coordinated joint
+corrections from the human residuals, and, keeping the base policy frozen, a
+residual actor trained with plain TD3 on autonomous task reward inside that
+basis. On three precision tasks on a real robot, ARC raises aggregate success
+from 12/36 to 27/36 trials. In simulation, it improves a released bimanual
+Threading policy from 72/100 to 85/100 (14 failures rescued, 1 success broken)
+while modifying the base action on 5.0\% of control ticks. A correction-weighted
+single-round HG-DAgger baseline reaches the same 85/100, whereas residual RL
+without human structure collapses to 0/100. Human corrections occupy
+2--4-dimensional subspaces that retain 96--99.9\% of their squared magnitude.
+\pending{one sentence on the unseen-scene evaluation, written only from measured results}
 \end{abstract}
-
-% --- Previous abstract draft retained for revision history ---
-% Imitation policies that reliably execute most of a manipulation trajectory can
-% still fail in localized, last-mile precision-critical regions. Updating the full
-% policy or exploring residual actions everywhere treats this local failure as a
-% global learning problem. We introduce \textbf{Adaptive Residual Correction
-% (ARC)}, a lightweight post-training module that
-% uses sparse human corrections
-% to structure autonomous residual learning. ARC separates three signals from the
-% same corrective interaction: pre-intervention states anticipate \emph{when}
-% residual control should become active, the geometry of human residuals defines
-% \emph{where in residual action space} autonomous refinement should search, and
-% task reward determines \emph{what} correction should ultimately be executed.
-% The base policy remains frozen and its original demonstration data are not
-% revisited. Across three precision-manipulation tasks on a real robot, ARC
-% improves average task success from $33.3\%$ to $75.0\%$. The correction
-% geometry further identifies stable, task-dependent 2--3D subspaces of the
-% seven-joint residual action space that retain $96.0$--$97.7\%$ of correction
-% energy. Together, these results show that sparse human corrections can localize
-% and constrain autonomous post-training without requiring the observed
-% correction itself to serve as the final action target
-% (\href{https://anonymous.4open.science/w/arc-6DD5/}{link}).
-%
-% \FF{employs reinforcement learning (RL) to learn a residual correction on top
-% of a frozen policy using sparse human corrections. Instead of using human
-% corrections as imitation targets, they are used to guide autonomous RL
-% exploration by understanding: 1) \emph{when} residual control should become
-% active and 2) \emph{where in residual action space} autonomous refinement
-% should explore. Task reward then determines \emph{what} is executed. Across
-% three precision-manipulation tasks on a real robot, ARC improves average task
-% success from $33.3\%$ to $75.0\%$. Human corrections are low-dimensional:
-% 2-3 subspaces of the seven-joint residual space capture $96.0$--$97.7\%$ of
-% their variance. Together, these results show that sparse human corrections can
-% localize and constrain autonomous post-training without requiring the observed
-% correction itself to serve as the imitated action target.}
-
-% \PRT{real-robot feels awkward, you can say across three precision-manipulation
-% tasks on a real robot}
-% \PRT{can you just give the average before to after instead of per task? without
-% knowing what the tasks are, its not very interesting to see 6 numbers like that}
-% \PRT{is that from the "where" part?}
-% \PRT{I don't understand this last sentence.}
 
 \IEEEpeerreviewmaketitle
 
@@ -125,731 +82,873 @@ itself to serve as the final action target
 \section{Introduction}
 \label{sec:introduction}
 
-Modern imitation-learning policies can acquire broad manipulation competence
-from demonstrations, including complex closed-loop visuomotor behaviors
+Imitation learning now produces visuomotor policies that perform long,
+closed-loop manipulation behaviors from a modest number of demonstrations
 \cite{zhao2023learningfinegrainedbimanualmanipulation,chi2024diffusionpolicyvisuomotorpolicy}.
-Yet even a policy that reliably reaches the relevant interaction can remain
-brittle to small execution errors and distribution shift, particularly when
-success depends on a short precision-critical segment of the task
-\cite{zhao2023learningfinegrainedbimanualmanipulation,ankile2025resip}. In this
-regime, collecting substantially more demonstrations or post-training the
-entire policy treats a localized failure as a global learning problem. Residual
-learning instead keeps the base policy fixed and learns only the additional
-control required to correct its remaining failures
-\cite{ankile2025resip,yuan2025policydecorator,
-ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}.
-% \KZT{Cite something like DaGGER or a modern version of it}
-% \KZT{Cite LoRA and a robot fine tuning paper}
-% \PRT{segment?}
-% \PRT{finetuning? posttraining? instead of adapting}
+A common failure pattern of such policies is not that they misunderstand the
+task. They reach the right interaction and then miss it by a few millimeters:
+a tray lands slightly misaligned, a marker tip grazes the groove edge, a needle
+passes beside the ring. Success hinges on a short, precision-critical segment
+of an otherwise competent trajectory \cite{ankile2025resip}. As pretrained
+policies become stronger---a released bimanual policy that we use succeeds on
+72\% of Threading episodes and a task-trained ACT policy on 89\% of Hammer
+episodes---the remaining failures increasingly have this \emph{last-mile}
+character.
 
-Residual learning is most useful when the correction itself is similarly
-targeted. Acting throughout the trajectory can degrade behavior the base policy
-already performs well, while arbitrary action-space exploration wastes
-interaction on unlikely motions. Sparse human corrections provide structure
-for both problems. During an otherwise autonomous rollout, the human intervenes
-only when needed by adding a residual adjustment to the base-policy action; we
-refer to these intermittent adjustments as \emph{human corrections}.
-Human-in-the-loop methods show that sparse interventions can efficiently guide
-policy improvement \cite{luo2025hilserl,zhao2025silri}, while intervention
-timing itself carries information beyond the corrective trajectory
-\cite{wang2026correctiontiming}. At autonomous deployment, no human is present:
-the residual policy must recognize robot-controlled states in which a human
-\emph{would soon have corrected}, rather than states already altered by a
-correction. Likewise, the coordinated multi-joint geometry of the correction
-reveals which residual directions the human actually uses. Together, these
-signals localize the temporal and action-space support in which residual
-learning should operate.
-% \KZT{I dont thing you have to directly mention joint-space yet as you havent yet
-% introduced you work in the joint space. I think you can just say action space}
-% \KZT{Replace command with action}
-% \PRT{why adaptation instead of learning? previous sentence said residual learning}
-% \PRT{the phrasing in the previous sentence is awkward. autonomous refinement is
-% going to act AFTER the human has altered the trajectory, in terms of wall clock
-% time. But what you mean is autonomous refinement must anticipate when a human
-% would have intervened and make refinements then.}
+Fixing a last-mile failure should not require relearning the task. Collecting
+more demonstrations or fine-tuning the whole policy can repair the failing
+segment, but it also changes behavior everywhere else, including on the
+episodes the policy already solved. Residual learning keeps the base policy
+fixed and learns only an additive correction
+\cite{ankile2025resip,yuan2025policydecorator,ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}.
+Yet a residual that is free to act at every step, in every direction, faces two
+problems: it can disturb segments the base already performs well, and it must
+discover useful corrections in a high-dimensional joint space where most
+perturbations are harmful. In our experiments, a released residual-RL method
+with no such structure drives its residual to the bound and loses every episode
+its base policy solved (Sec.~\ref{sec:res_baselines}).
+
+Sparse human corrections are a natural source of this missing structure. We
+let a human watch the policy run and, only when needed, \emph{add} a small
+correction to the policy's own action through a 6-DoF input device. Such
+corrections are usually treated as action labels, either aggregated into the
+policy's training data as in HG-DAgger \cite{kelly2019hgdagger} or used as
+supervision for a steering policy \cite{murray2026flowdagger,lu2026unisteer}.
+But a correction carries more than its action values. Its \emph{onset} marks
+the states at which the base trajectory was about to go wrong. Its
+\emph{geometry}---the coordinated multi-joint direction in which the human
+pushed---reveals which corrective directions matter for the task. And the
+action value itself is a fallible target: it is the human's reaction to one
+particular state, chosen under time pressure, and it does not encode whether
+its downstream consequence leads to success \cite{zhao2025silri}.
+
+This paper studies how these signals can be separated and used. We introduce
+\textbf{Adaptive Residual Correction (ARC)}, a lightweight module around a
+frozen base policy that decides
+\begin{itemize}
+\item \textbf{WHEN} to act, with a gate trained on the robot-controlled states
+that \emph{precede} human interventions, so that it can fire at autonomous
+deployment before anything has gone wrong;
+\item \textbf{WHERE} to act, with a low-dimensional basis of coordinated joint
+corrections computed from the human residuals, which bounds autonomous
+exploration and the final residual; and
+\item \textbf{WHAT} to execute, with a small residual actor trained by plain
+TD3 \cite{fujimoto2018addressingfunctionapproximationerror} on autonomous task
+reward inside that basis, never regressing onto the human action.
+\end{itemize}
+Outside the gate ARC returns the base action exactly; the base policy's
+weights and its demonstrations are never touched.
+
+We evaluate three hypotheses. \textbf{H1 (localization):} a gate trained on
+pre-intervention states transfers to autonomous rollouts and opens selectively
+on the episodes the base would fail, whereas a gate trained on
+correction-active states does not. \textbf{H2 (geometry):} sparse corrections
+span compact, reproducible subspaces of the joint residual space, giving a
+meaningful search space for reward-driven refinement. \textbf{H3
+(reuse under shift):} a residual confined to human-derived corrective
+directions around a frozen base continues to help in unseen configurations of
+the same task. H1 and H2 are tested on a real robot and in simulation; H3 is
+tested in simulation with a paired, pre-registered shift protocol.
+
+Our contributions are:
+\begin{enumerate}
+\item A decomposition of sparse residual corrections into a pre-intervention
+timing signal (WHEN), a corrective geometry (WHERE), and an action value that
+ARC deliberately does \emph{not} imitate, replacing it with reward-driven
+refinement (WHAT).
+\item ARC, a gated, basis-constrained residual trained with plain TD3 around a
+frozen policy, evaluated on three real-robot precision tasks (12/36 $\to$
+27/36) and two simulated tasks with paired, seed-matched baselines.
+\item A comparison against the two natural alternatives---correction
+imitation (single-round HG-DAgger, plain and correction-weighted) and residual
+RL without human structure (ResFiT)---that reports success together with the
+human data and autonomous interaction each method consumes, including the
+settings in which imitation matches ARC.
+\item Analyses of what the corrections encode: gate transfer and selectivity,
+the dimensionality and stability of correction subspaces across five tasks and
+two embodiments, and how reward-chosen residuals differ from imitated ones even
+inside the same subspace.
+\end{enumerate}
+We do not claim that reward-driven refinement generally outperforms correction
+imitation: on Threading the correction-weighted HG-DAgger baseline ties ARC.
+What the human structure buys, and where it falls short, is the subject of
+Secs.~\ref{sec:results}--\ref{sec:discussion}.
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.85\textwidth]{figures/fig1_arc_overall_A.pdf}
-    \caption{\textbf{ARC overview.} Sparse human corrections train a
-    pre-intervention gate and define a low-dimensional corrective subspace,
-    which together constrain autonomous exploration in time and action space.
-    Task reward trains the residual actor, whose gated correction is
-    added to the frozen ACT action at deployment.}
+    \caption{\textbf{ARC overview.} Top: a frozen ACT policy reaches the
+    precision-critical interaction but fails locally. Bottom: sparse human
+    corrections train a pre-intervention gate $g_t$ (WHEN) and define a
+    low-dimensional corrective basis $B_H$ (WHERE). A residual actor
+    $\pi_\theta$, trained by TD3 on autonomous experience and task reward
+    (WHAT), outputs coefficients in $B_H$; the gated residual is added to the
+    frozen base action. With the gate closed, ARC executes the base action
+    unchanged.}
     \label{fig:arc_overview}
-    % \vspace{-2mm}
 \end{figure*}
-
-% --- EXTENDED TEXT (optional) START: extended Fig. 1 caption for arXiv ---
-% A frozen ACT policy executes the task, and sparse human corrections are
-% collected around precision-critical failures. These corrections train a
-% pre-intervention gate and define a low-dimensional corrective subspace, which
-% together structure autonomous exploration. Task reward from the resulting
-% experience trains the residual policy. At deployment, the learned correction
-% is added to the frozen ACT output.
-% --- EXTENDED TEXT (optional) END ---
-
-The human correction itself, however, need not be the final action an
-autonomous policy should reproduce. Recent methods use corrective actions
-directly, or through latent representations, as supervision for learned
-steering policies \cite{murray2026flowdagger,lu2026unisteer}, but a correction
-is chosen to recover from the particular state encountered during intervention,
-and directly imitating it does not encode whether its downstream consequence
-leads to task success \cite{zhao2025silri}. For example, a locally sensible
-placement correction may still disturb another object and cause the task to
-fail.
-% \FF{you already started talking about ARC above saying it does not use imitation
-% learning so this needs probably to be moved up}
-% \KZT{Perhaps a better flow: Human corrections determine \emph{when} residual
-% control is needed and \emph{where in residual action space} it should search
-% as a prior, and reinforcement learning uses this prior to more effectively
-% determine \emph{what} correction should ultimately be executed.}
-% \PRT{previous sentence is hard to follow}
-% \PRT{are you saying that the residual actions should be learned with RL and not
-% with IL? If so, you can state that plainly. The argument is hard to follow
-% otherwise. If you mean something else, then I am confused.}
-
-This distinction motivates \textbf{Adaptive Residual Correction (ARC)}, a
-lightweight plug-in module for improving a frozen base policy. During
-otherwise autonomous rollouts, the human provides sparse residual corrections
-only when needed. From approximately 8--10 such rollouts per task, ARC learns a
-pre-intervention gate identifying \textbf{WHEN} residual control should become
-active and a low-dimensional basis of the seven-joint residual action space
-restricting \textbf{WHERE} autonomous refinement searches. These correction
-rollouts are used only to learn the gate and corrective basis and are not added
-to the RL replay buffer. ARC then collects separate autonomous experience
-within this learned temporal and action-space support, and reinforcement
-learning determines \textbf{WHAT} correction improves task outcome. The base
-policy remains frozen and its original demonstrations are not revisited.
-
-Relative to residual-RL methods
-\cite{ankile2025resip,yuan2025policydecorator,
-ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}, ARC restricts both
-when the residual is active and where exploration occurs; relative to
-correction-supervised methods \cite{murray2026flowdagger,lu2026unisteer}, it
-uses human residuals to define the support of autonomous learning rather than
-as targets for the final residual actor.
-% \FF{"few" Can we say less than xx?}
-% \FF{this contradicts with above where you say "otherwise autonomous rollouts
-% containing sparse human corrections"}
-% \KZT{This part doesnt make too much sense as human trajectories are not a core
-% component of RL}
-% \KZT{If you need space, I feel like you could combine the second half of the
-% previous paragraph and this paragraph as there is some repetition}
-% \PRT{base?}
-% \PRT{what is a corrective rollout? I understand corrections and interventions,
-% two terms you've used before which seem like a human overriding the robot
-% intermittently. What is a corrective rollout? On that front, it would be nice
-% for you to explain what kinds of corrections/interventions are you targeting?
-% Human overrides the robots outputs? Human adds to the robots outputs? And are
-% corrections and interventions same, then just use one term.}
-% \PRT{of the joint action space?}
-% \PRT{there's lots of work on residual RL, including on learning from corrections.
-% You need a para summarizing how your work differs for the rest of the crowd.}
-
-We evaluate ARC on three precision-manipulation tasks on a real robot:
-aligning and stacking industrial trays, inserting a marker into a narrow groove,
-and stacking cups into a fixed receiver. After two autonomous
-collect--reward--update rounds, ARC improves average task success from $33.3\%$
-to $75.0\%$. Experiments further show that pre-intervention states yield a gate
-that transfers to autonomous execution, human residuals define stable
-low-dimensional corrective supports, and directly predicting the human
-correction produces residual behavior different from reward-driven ARC even
-when supervision is restricted to the same corrective subspace.
-% \PRT{see my earlier comment about rollouts}
-% \PRT{if the tasks are easy to describe, maybe give a short blurb? pick-and-place?
-% scooping tasks? etc.}
-
-% --- EXTENDED TEXT (optional) START: expanded closing sentence for arXiv ---
-% Together, these results show that sparse human corrections can narrow
-% autonomous residual learning in both time and action space while allowing task
-% outcomes, rather than human action labels, to determine the final correction.
-% --- EXTENDED TEXT (optional) END ---
 
 %===============================================================================
 \section{Related Work}
 \label{sec:related}
-\textbf{Residual refinement.}
-ResiP~\cite{ankile2025resip} adds closed-loop residual RL to a frozen
-action-chunked policy, while Policy Decorator~\cite{yuan2025policydecorator},
-ResFiT~\cite{ankile2025residualoffpolicyrlfinetuning}, and
-MiDAS~\cite{kowshik2026midas} study residual post-training and low-data
-adaptation. These methods do not by themselves determine when refinement
-should be active or how human corrections should constrain residual search.
 
-\textbf{Learning from corrections.}
-HIL-SERL~\cite{luo2025hilserl} incorporates online interventions into
-real-world RL, SiLRI~\cite{zhao2025silri} balances imitation and reinforcement
-from potentially suboptimal interventions, and
-FlowDAgger~\cite{murray2026flowdagger} and UniSteer~\cite{lu2026unisteer}
-transform corrections into supervision for steering policies. ARC instead
-uses corrections primarily to define temporal and action-space support rather
-than as targets for its reward-trained actor.
+\textbf{Corrections as labels.} DAgger \cite{ross2011dagger} and its
+human-gated variant HG-DAgger \cite{kelly2019hgdagger} aggregate expert
+interventions into the policy's training set and retrain it, iterating with
+fresh interventions on each updated policy. Recent methods convert corrective
+actions into supervision for lightweight steering modules, either in a
+generative policy's latent space \cite{murray2026flowdagger} or through noise
+steering of a vision-language-action model \cite{lu2026unisteer}. These methods
+treat the observed correction as the target. ARC uses the same kind of data but
+never regresses onto the human action: corrections determine when and in which
+directions a residual may act, and reward decides its value. We compare against
+single-round HG-DAgger-style fine-tuning on identical correction sessions
+(Sec.~\ref{sec:res_baselines}).
 
-\textbf{Structuring refinement.}
-DGN~\cite{dong2025dgn} shapes exploration from demonstrations,
-SART~\cite{oh2025sart} restricts variation to human-identified precision
-regions, Wang et al.~\cite{wang2026correctiontiming} study intervention timing,
-and FRS~\cite{tang2026frs} uses coarse guidance to bootstrap RL. ARC uses the
-same sparse correction to define both temporal and action-space support, while
-task reward determines the final residual.
+\textbf{Interventions as signals for reinforcement learning.} HIL-SERL
+\cite{luo2025hilserl} adds online interventions to the replay buffer of a
+real-world RL agent. SiLRI \cite{zhao2025silri} balances imitation and RL
+objectives because interventions can be suboptimal. Q-OIL
+\cite{teegavarapu2026qoil} shows that treating noisy corrections optimistically
+in value learning can outperform both imitating them and adding them naively
+to replay. RL Token \cite{xu2026rltoken} trains a small RL policy on a compact
+interface to a frozen vision-language-action model and compares it with
+DAgger-style fine-tuning on human interventions. Wang et
+al.~\cite{wang2026correctiontiming} show that intervention timing carries
+information beyond the corrective trajectory. ARC shares the view that
+interventions are informative but imperfect labels; its distinction is to
+extract a timing signal and a corrective subspace from them and to use these to
+restrict \emph{when} a residual acts and \emph{which} directions it may take.
+Human corrections are never added to ARC's replay buffer.
 
-% --- EXTENDED TEXT (optional) START: expanded Related Work for arXiv ---
-% \textbf{Residual refinement of pretrained robot policies.}
-% ResiP~\cite{ankile2025resip} adds closed-loop residual RL to a frozen
-% action-chunked behavior-cloning policy, while Policy
-% Decorator~\cite{yuan2025policydecorator} and
-% ResFiT~\cite{ankile2025residualoffpolicyrlfinetuning} study general and
-% sample-efficient forms of residual post-training. More recently,
-% MiDAS~\cite{kowshik2026midas} considers residual adaptation in a low-data
-% regime. These methods motivate post-training through residual control, but do
-% not by themselves determine when refinement should be active or how sparse
-% human corrections should constrain the residual search space.
-%
-% \textbf{Learning from human interventions and corrections.}
-% HIL-SERL~\cite{luo2025hilserl} incorporates online interventions into
-% real-world RL, while SiLRI~\cite{zhao2025silri} explicitly accounts for the
-% fact that intervention actions need not be optimal by balancing imitation and
-% reinforcement objectives. FlowDAgger~\cite{murray2026flowdagger} and
-% UniSteer~\cite{lu2026unisteer} transform corrective actions into supervision
-% for lightweight steering policies, with UniSteer additionally combining this
-% supervision with RL. ARC instead uses corrective actions primarily to define
-% the temporal and action-space support of refinement rather than as the final
-% target for its reward-trained residual actor.
-%
-% \textbf{Structuring autonomous refinement from human feedback.}
-% DGN~\cite{dong2025dgn} uses demonstrations to shape the exploration
-% distribution while leaving the final policy reward-optimized, and
-% SART~\cite{oh2025sart} restricts autonomous variation to human-identified
-% precision-critical regions. Wang et al.~\cite{wang2026correctiontiming} show
-% that intervention timing carries information beyond the correction trajectory,
-% while FRS~\cite{tang2026frs} uses coarse guidance to bootstrap subsequent RL.
-% ARC uses the same sparse corrective interaction to define both temporal and
-% action-space support: pre-intervention states determine when residual control
-% is enabled, correction geometry restricts where autonomous refinement
-% searches, and task reward determines what correction is executed.
-% --- EXTENDED TEXT (optional) END ---
+\textbf{Residual refinement of pretrained policies.} ResiP
+\cite{ankile2025resip} learns a closed-loop residual with on-policy RL on top
+of a frozen action-chunked policy; Policy Decorator
+\cite{yuan2025policydecorator} bounds the residual and anneals exploration;
+ResFiT \cite{ankile2025residualoffpolicyrlfinetuning} makes residual learning
+sample-efficient with off-policy updates; MiDAS \cite{kowshik2026midas}
+studies low-data residual adaptation. Freezing the base and adding a residual
+are therefore not ARC's contribution. These methods let the residual act at
+every step over the full action space; ARC asks whether human corrections can
+restrict both, and uses ResFiT as its residual-RL baseline.
+
+\textbf{Structured exploration from human priors.} EigenDEXplore
+\cite{gupta2026eigendexplore} extracts principal components of retargeted human
+hand motion and adds exploration noise along them, while the policy keeps full
+joint control. DGN \cite{dong2025dgn} shapes exploration with demonstrations
+while keeping the final policy reward-optimal; SART \cite{oh2025sart} limits
+self-augmentation to human-annotated precision regions; FRS \cite{tang2026frs}
+uses coarse guidance to bootstrap RL. ARC's subspace differs in source and use:
+it is computed from a handful of task-specific \emph{failure corrections}
+rather than general motion data, and it bounds both exploration and the
+deployed residual of a gated module around a frozen policy.
 
 %===============================================================================
-\section{Adaptive Residual Correction (ARC)}
-\label{sec:method}
-\subsection{Problem Formulation}
+\section{Problem Setting}
 \label{sec:problem}
 
-Let $o_t\in\mathcal{O}$ denote the robot observation and
-$a_t\in\mathcal{A}\subseteq\mathbb{R}^7$ the seven-joint arm action at time
-$t$; the gripper remains controlled by the base policy. We study post-training
-of a pretrained policy $\pi_B$, with $a_t^B=\pi_B(o_t)$, using sparse human
-corrections while keeping $\pi_B$ frozen. During otherwise autonomous rollouts,
-a human uses a SpaceMouse, a six-degree-of-freedom handheld controller, to add a
-residual adjustment to the base action rather than replacing it. If $a_t^H$ is
-the resulting action, the human residual is $r_t^H=a_t^H-a_t^B$.
-% \FF{or?}
-% \KZT{You dont have to define SpaceMouse, it can be an experimental detail}
+Let $o_t$ be the robot observation and $a_t\in\mathbb{R}^{m}$ the arm action at
+control step $t$, a vector of absolute joint-position targets ($m=7$ for one
+arm, $m=14$ for two). A pretrained base policy $\pi_B$ produces
+$a_t^B=\pi_B(o_t)$; the gripper command always comes from $\pi_B$. We assume
+that $\pi_B$ captures the task structure and usually reaches the
+precision-critical interaction, but fails there on a fraction of episodes. We
+neither update $\pi_B$ nor revisit its demonstrations.
 
-A correction contains information beyond this instantaneous action: its onset
-indicates when the base trajectory is becoming unreliable, while its
-coordinated joint residual identifies useful corrective directions. ARC uses
-both signals to restrict autonomous learning instead of treating $r_t^H$ as
-the final policy target. We write the adapted action as
-$a_t=a_t^B+g_t r_t$, where $g_t\in\{0,1\}$ is a binary gate and
-$r_t=B_Hz_t$ is the residual action. Here,
-$B_H\in\mathbb{R}^{7\times d_H}$ is a human-derived corrective basis and
-$z_t\in\mathbb{R}^{d_H}$ is its coefficient vector. Thus, $B_Hz_t$ maps the
-low-dimensional coefficients back to the seven-joint residual action space.
-Residual components operate on $x_t=[\phi_B(I_t),q_t,a_t^B]$, where $I_t$ is
-the image observation, $\phi_B(I_t)$ is the frozen ACT visual representation,
-and $q_t$ is proprioception.
-% \FF{So the residual policy action space is $z_t\in\mathbb{R}^{d_H}$}
-% \FF{You never really define the residual policy output. You also do not name it.}
-% \KZT{Define observation and action space like suppose we have action
-% $a_t \in \mathcal{A}$ and observation $o_t \in \mathcal{O}$}
-% \KZT{You can say it starts at $t_0$ and it would tie well into the next section}
-% \KZT{Define $z_t$}
-% \PRT{need to explain what this is..}
+\textbf{Corrections.} During otherwise autonomous rollouts of $\pi_B$, a human
+can intervene through a 6-DoF input device (a SpaceMouse on hardware, a virtual
+6-DoF panel in simulation). An intervention \emph{adds} a bounded offset to the
+running base action instead of taking over control; the executed action is
+$a_t^H$ and the human residual is $r_t^H=a_t^H-a_t^B$. Residuals are joint-target
+offsets, not accumulated velocity commands. A \emph{correction bout} is a
+maximal run of ticks with nonzero human input, beginning at onset $t_0$. We
+collect $N$ such correction rollouts per task, with $N\approx 10$--$30$.
 
-% --- EXTENDED TEXT (optional) START: extended problem formulation / encoder details ---
-% We assume that $\pi_B$ already captures the overall task behavior and keep it
-% frozen throughout post-training. ARC therefore does not modify the base-policy
-% parameters or require access to its original demonstration data.
-%
-% In our implementation, $\phi_B(I_t)$ is the visual representation produced by
-% the frozen base policy, which avoids training a second perception model. This
-% representation is not intrinsic to ARC and can be replaced by an independent
-% frozen visual encoder when internal base-policy features are unavailable.
-% --- EXTENDED TEXT (optional) END ---
+\textbf{Adapted policy.} ARC executes
+\begin{equation}
+a_t = a_t^B + g_t\, r_t,\qquad r_t = B_H z_t,
+\label{eq:arc_action}
+\end{equation}
+with a binary gate $g_t\in\{0,1\}$ (WHEN), a fixed corrective basis
+$B_H\in\mathbb{R}^{m\times d_H}$ with $d_H\ll m$ (WHERE), and coefficients
+$z_t\in\mathbb{R}^{d_H}$ produced by a learned actor (WHAT). All learned
+components read the context $x_t=[\phi_B(o_t),q_t,a_t^B]$, where $\phi_B$ is
+the frozen visual representation of the base policy and $q_t$ is
+proprioception. When $g_t=0$, ARC reproduces $\pi_B$ exactly.
 
-\subsection{WHEN: Localizing Residual Refinement}
+\textbf{Data separation.} The correction rollouts are used \emph{only} to
+fit $g$ and $B_H$. The residual actor is trained on separate autonomous
+rollouts scored by task reward. Human-corrected transitions never enter the RL
+replay buffer, and the human residual is never a regression target for the
+actor.
+
+%===============================================================================
+\section{Adaptive Residual Correction}
+\label{sec:method}
+
+\subsection{WHEN: Anticipating Interventions}
 \label{sec:when}
 
-A classifier trained on states during an active human correction may rely on
-states already altered by the human. ARC instead predicts an upcoming
-correction from robot-controlled states. Using only the first state of each
-correction bout would provide one positive example per bout; we instead use a
-short preceding window to provide more positive examples and represent a small
-region where correction is imminent rather than one exact frame. For each
-correction bout beginning at $t_0$, the preceding $L=5$ states are positive
-examples; correction-active frames are excluded and sufficiently distant
-robot-controlled states form negatives.
+A natural way to learn when to correct is to classify states \emph{during}
+human corrections as positives. At deployment, however, there is no human: the
+gate must fire on states produced by the base policy alone, before any
+correction has altered the trajectory. States inside a correction bout are
+already shifted by the human and are not seen at deployment.
 
-We train a binary gate classifier $g_\psi$ that outputs
-$p_t=g_\psi(x_t)=P(y_t=1\mid x_t)$, where $y_t=1$ denotes a correction
-beginning within the next $L$ states. Episode-level splits prevent nearby
-frames from the same rollout appearing in both training and validation. At
-deployment, $p_t$ is thresholded and passed through temporal hysteresis to
-produce the binary gate $g_t$ used in $a_t=a_t^B+g_t r_t$. The probability
-threshold is chosen from leave-one-episode-out predictions using Youden's $J$
-statistic, while the on/off durations are fixed from human correction timing
-statistics. These values are not tuned using autonomous deployment rollouts.
-When $g_t=0$, ARC exactly recovers the frozen base action.
-% \FF{This is a policy? Also here you do not define what it is. Is it something
-% you trained? Or we we just gating on z?}
-% \KZT{I see operator and human interchanged a lot, perhaps make it consistent}
-% \KZT{This paragraph is quite verbose, it can be cut down. It also doesnt make
-% too much sense, I would just say its a sliding window and a gate from 0 and 1}
-% \KZT{There's a lot of terms/symbols here that arent really defined/explained. I
-% feel like you could quite a bit out}
-% \PRT{I'm not sure of the argument. If I just train a classifier on the states
-% where the humans first intervened, isn't that sufficient? Not all states where
-% human intervened, but if I view human interventions as chunks, the first state
-% in that chunk. What's the downside of that? Need a justification.}
-% \PRT{how do you choose the hyst. thresholds? are those learned? seems like the
-% hard part would be tuning these threshold. if you have data on it later, worth
-% saying it now}
+ARC therefore learns to anticipate an intervention. For each bout with onset
+$t_0$, the $L$ robot-controlled states $t_0-L,\dots,t_0-1$ are positives
+($L=5$ in all experiments). Ticks inside a bout, and a guard interval of
+ticks around each bout, are excluded; the remaining robot-controlled ticks are
+negatives, including all ticks of clean base-policy rollouts when available.
+Note that $L$ is a label window, not an observation history: the gate sees only
+$x_t$. A single positive per bout (the onset frame) would give very few
+positives and pin the label to one ambiguous frame; the short window labels a
+small region in which correction is imminent.
 
-% --- EXTENDED TEXT (optional) START: extended WHEN implementation for arXiv ---
-% Robot-controlled states sufficiently far from any correction are used as
-% negatives, with a small temporal guard interval around each bout to avoid
-% ambiguous labels. Hysteresis uses only classifier outputs, with no task clock,
-% manually specified phase, or semantic task state.
-% --- EXTENDED TEXT (optional) END ---
-% \vspace{-4mm}
-\subsection{WHERE: Human-Supported Corrective Action Space}
+A classifier $g_\psi$ predicts $p_t=P(y_t=1\mid x_t)$, where $y_t=1$ means a
+correction begins within the next $L$ ticks. Training and validation splits
+hold out whole episodes. The decision threshold is set from out-of-fold,
+episode-held-out predictions using Youden's $J$ statistic, and temporal
+hysteresis turns $p_t$ into the binary $g_t$: the gate opens after $p_t$
+exceeds the threshold for a minimum number of consecutive ticks and closes after
+it stays below for a minimum number of ticks. On-and-off durations are fixed
+from correction timing statistics (4 and 8 ticks in simulation). No gate
+parameter is tuned on autonomous evaluation rollouts. The hysteresis uses only
+classifier outputs---no task clock, phase label or semantic task state.
+
+\subsection{WHERE: A Human Corrective Subspace}
 \label{sec:where}
-Human corrections induce coordinated changes across joints, motivating a
-low-dimensional corrective basis rather than independent joint perturbations.
-Because zero residual has a meaningful physical interpretation, for residuals
-$\{r_i^H\}_{i=1}^{N}$ we compute the uncentered second moment
-$M_H=\frac{1}{N}\sum_{i=1}^{N}r_i^H(r_i^H)^\top$, whose leading eigenvectors
-form the corrective basis $B_H=[v_1,\ldots,v_{d_H}]$. We select candidate
-subspaces using the fraction of total squared residual magnitude captured by
-the retained directions together with leave-one-episode-out stability. Once
-selected, $B_H$ is frozen for autonomous interaction, and we estimate a human
-correction scale $\sigma_k$ from the projected correction magnitudes along each
-retained direction.
-% \FF{is energy here a precise scientific word? I am not familiar with it}
-% \KZT{cite a work doing something similar}
-% \PRT{of the joint action space?}
 
-% --- EXTENDED TEXT (optional) START: extended WHERE explanation for arXiv ---
-% Considering both retained energy and leave-one-episode-out stability avoids
-% choosing a larger action space solely because it explains small, unstable
-% components of the correction data.
-% --- EXTENDED TEXT (optional) END ---
+A human pushing a robot arm with a 6-DoF device does not move joints
+independently; the resulting residuals are coordinated joint synergies. We
+summarize them with the uncentered second-moment matrix of all human residual
+vectors $\{r_i^H\}_{i=1}^{n}$ collected during correction bouts,
+\begin{equation}
+M_H=\frac{1}{n}\sum_{i=1}^{n} r_i^H (r_i^H)^\top .
+\end{equation}
+We use the uncentered moment because zero residual has a physical meaning (no
+correction): centering would describe variation around an average correction
+rather than the corrections themselves. The leading eigenvectors of $M_H$ form
+$B_H=[v_1,\dots,v_{d_H}]$. We choose $d_H$ from the cumulative fraction of
+squared residual magnitude that the retained directions capture, together with
+their leave-one-episode-out (LOEO) stability: the basis is refit without each
+correction episode, and we report the smallest principal-angle cosine between
+the refit and full subspaces. Each column $v_k$ is a multi-joint direction, not
+a single joint. For each retained direction we record the human correction
+scale $\sigma_k$, the spread of the projected human coefficients
+$v_k^\top r_i^H$. $B_H$ and $\sigma_H=[\sigma_1,\dots,\sigma_{d_H}]^\top$ are
+frozen before any autonomous interaction.
+
 \subsection{WHAT: Reward-Driven Residual Learning}
 \label{sec:what}
-\paragraph{Human-guided exploration.}
-The gate and corrective basis jointly define autonomous exploration. At the
-start of each rollout, we choose one retained corrective direction $v_k$
-(a column of $B_H$), with $k\in\{1,\ldots,d_H\}$, and sign
-$s\in\{-1,+1\}$. We use the fixed episode-level residual
-$\epsilon=s\,\alpha\,\sigma_kv_k$, giving
-$a_t=a_t^B+g_t\epsilon$, where $\alpha$ controls exploration magnitude.
-Holding the signed direction fixed provides coherent action--outcome variation,
-while the gate prevents perturbations outside the selected refinement region.
-After controller limits are applied, let $a_t^{\mathrm{exec}}$ denote the
-action physically executed by the robot. Replay stores the corresponding
-residual $r_t^{\mathrm{exec}}=a_t^{\mathrm{exec}}-a_t^B$, so the critic learns
-from actions that actually occurred on the robot. Human correction trajectories
-themselves are not inserted into replay.
-% \FF{what is direction here? One of the eigen vectors?}
-% \KZT{I would put this as a subsection on the next RL section as its directly
-% related to that I assume. Also, is there anything preventing this from being
-% specifically in joint-space i.e does this also work in end-effector space.}
 
-% --- EXTENDED TEXT (optional) START: extended exploration details for arXiv ---
-% The same signed treatment is used throughout the rollout and is applied only
-% when the learned gate is active. Thus, an episode assigned $+v_k$, for
-% example, receives that perturbation whenever residual refinement is enabled
-% and zero residual otherwise. Holding the treatment fixed within a rollout
-% avoids rapid switching between corrective directions and provides coherent
-% action--outcome variation for subsequent value learning.
-%
-% In contrast to generic action noise, this construction varies a controlled
-% human-supported treatment across autonomous episodes while restricting its
-% application within each episode to states selected by the intervention gate.
-%
-% Actions remain subject to the robot's execution limits. Replay stores the
-% executed residual rather than the originally requested perturbation because
-% the critic should associate rewards with physical actions that occurred on
-% the robot rather than commands subsequently altered by the controller.
-%
-% The resulting replay buffer contains autonomous state--action--reward
-% transitions. Human corrections determine the gate and basis, while physical
-% outcomes determine which residuals are useful.
-% --- EXTENDED TEXT (optional) END ---
+\textbf{Exploration inside WHEN and WHERE.} Autonomous data collection uses the
+frozen gate and basis. On each exploration rollout, the residual applied while
+the gate is open is drawn from the human-supported region of $\mathrm{span}(B_H)$
+at the human correction scale. On hardware, where rollouts are expensive, each
+rollout uses a single signed direction $\epsilon=s\,\alpha\,\sigma_k v_k$ with
+$k\in\{1,\dots,d_H\}$ and $s\in\{-1,+1\}$, held fixed for the episode so that
+the action--outcome relation is coherent; $\alpha$ sets the exploration
+magnitude. In simulation, where scenes can be reset exactly, rollouts are
+\emph{paired}: each initial scene is replayed with a zero-residual control and
+with several residual treatments in the subspace, including signed single
+directions and combinations that follow observed human coefficient paths. The
+critic thereby sees useful, neutral and harmful residuals from the same states.
+Controller limits may alter a requested command, so replay stores the
+\emph{executed} residual $r_t^{\mathrm{exec}}=a_t^{\mathrm{exec}}-a_t^B$.
 
-\textbf{Residual learning.}
-Once WHEN and WHERE are fixed, ARC learns the correction from autonomous task
-reward rather than treating the human residual as an action target. The actor
-predicts normalized coefficients
-$u_t=\pi_\theta(x_t)\in[-1,1]^{d_H}$. These are scaled by the human-derived
-correction magnitudes to obtain the coefficient-space residual action
-$z_t=(\alpha\sigma_H)\odot u_t$, where
-$\sigma_H=[\sigma_1,\ldots,\sigma_{d_H}]^\top$. The resulting joint-space
-residual is
+\textbf{Actor and critic.} The actor outputs normalized coefficients
+$u_t=\pi_\theta(x_t)\in[-1,1]^{d_H}$, mapped to a joint residual by
 \begin{equation}
-    r_\theta(x_t)
-    =
-    B_Hz_t
-    =
-    B_H\left[(\alpha\sigma_H)\odot\pi_\theta(x_t)\right].
-    \label{eq:actor_residual}
+r_\theta(x_t)=B_H\big[(\alpha\sigma_H)\odot \pi_\theta(x_t)\big],
+\label{eq:actor_residual}
 \end{equation}
-We optimize this residual using TD3
-\cite{fujimoto2018addressingfunctionapproximationerror}, multi-step TD targets,
-and a regularizer toward small residuals. Human actions are not regression
-targets in this stage: they define the support of refinement, while autonomous
-reward determines the residual within that support. At deployment, exploration
-is removed and the learned residual is gated as
-$a_t=a_t^B+g_t r_\theta(x_t)$.
-% --- EXTENDED TEXT (optional) START: extended WHAT explanation for arXiv ---
-% The human interventions identify plausible corrective directions, but the
-% action used by a human to recover one encountered trajectory need not be the
-% residual that maximizes autonomous task success.
-%
-% The parameterization allows the actor to vary the sign, magnitude, and
-% combination of corrective directions while remaining within the support
-% induced by the intervention data.
-%
-% Because task outcomes may occur several control steps after a
-% precision-critical action, we use multi-step TD targets for credit assignment.
-% We additionally regularize the actor toward small residuals, discouraging
-% unnecessary corrections when the base policy is already sufficient.
-%
-% At deployment, exploration is removed and the learned residual is applied
-% only through the frozen intervention gate. Outside the learned refinement
-% region ARC exactly recovers the frozen base policy.
-% --- EXTENDED TEXT (optional) END ---
+so the residual stays inside $\mathrm{span}(B_H)$ and within human-scaled
+bounds. Twin critics $Q_{\phi_{1,2}}(x_t,u_t)$ are trained with TD3
+\cite{fujimoto2018addressingfunctionapproximationerror} using $n$-step targets,
+because task outcomes arrive several control steps after the
+precision-critical action ($n=3$ on hardware and Threading, $n=10$ on Hammer).
+The actor maximizes $Q_{\phi_1}$ minus a small magnitude penalty
+$\lambda\lVert u_t\rVert^2$ that favors no correction when the base suffices.
+There is no behavior-cloning term, no conservative value penalty, and no
+regression onto human residuals. Training alternates autonomous
+collection with off-policy updates in a small number of collect--reward--update
+rounds. At deployment exploration is removed and ARC executes
+$a_t=a_t^B+g_t\,r_\theta(x_t)$.
+
+\textbf{What ARC changes and what it does not.} The base policy, its
+demonstrations and its visual features are fixed. ARC trains a gate classifier
+and a residual actor and critic on top of frozen features. The human supplies
+a few corrected rollouts once; after that, refinement uses only autonomous
+rollouts and a task reward.
 
 %===============================================================================
-% Figure 2 is declared before Experimental Evaluation so LaTeX can place it
-% earlier instead of delaying the later figure queue.
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/fig2_success.pdf}
-    \caption{\textbf{Performance on a real robot.}
-    Base ACT, direct supervised seven-joint residual correction, and ARC over
-    12 trials per method and task. Labels show exact successes; error bars are
-    $95\%$ Wilson confidence intervals.}
-    \label{fig:overall_results}
-\end{figure}
-% \KZT{You could make this a table to save some space if need be}
-
-%===============================================================================
-\section{Experimental Evaluation}
-\label{sec:evaluation}
-
-We ask:
-\textbf{Q1} whether ARC improves last-mile precision;
-\textbf{Q2} what sparse corrections reveal about \emph{when} and \emph{where}
-to refine; and
-\textbf{Q3} whether the observed correction itself should determine
-\emph{what} the robot executes.
-
-\subsection{Experimental Setup}
+\section{Experimental Setup}
 \label{sec:setup}
 
-We evaluate ARC on the Miroki humanoid robot using its right arm and a custom
-3D-printed claw gripper. Each task uses a frozen pretrained ACT policy. The
-three tasks are tray stacking, marker insertion into a narrow groove, and cup
-stacking into a fixed receiver (Fig.~\ref{fig:overall_results}). The base
-policies are trained from approximately 55 demonstrations per task on average.
-For post-training, we collect approximately 8--10 base-policy rollouts per task
-in which the human intermittently adds residual corrections. These
-correction-containing rollouts provide the pre-intervention states used to
-train ARC's gate and the human residuals used to construct its corrective
-basis; human-corrected transitions are not inserted into the RL replay buffer.
-ARC then performs two autonomous collect--reward--update rounds. We compare
-Base ACT, a supervised baseline trained on the same correction data to directly
-regress the observed seven-joint human residuals, and ARC over 12 real-robot
-trials per method and task. We report exact successes and $95\%$ Wilson
-confidence intervals.
-% \FF{you mean autonomous rollouts with human corrections?}
-% \FF{you do not clearly define what this is. Imitation over the few human rollouts?}
+We ask: \textbf{Q1} Does ARC improve competent base policies, and at what
+cost to the episodes they already solve? \textbf{Q2} How does it compare with
+imitating the same corrections and with residual RL without human structure,
+for the human data and autonomous interaction each consumes? \textbf{Q3} Do
+pre-intervention gates transfer to autonomous execution, and how selective are
+they (H1)? \textbf{Q4} Are human corrections low-dimensional and stable (H2)?
+\textbf{Q5} Does reward-driven refinement choose different residuals than
+imitation inside the same subspace? \textbf{Q6} Does the refinement carry over
+to unseen task configurations (H3)?
 
-% --- EXTENDED TEXT (optional) START: expanded Experimental Setup for arXiv ---
-% ARC is implemented as a lightweight correction module on top of ACT: the
-% base-policy parameters are never updated and its original demonstration data
-% are not revisited. Our implementation reuses the frozen ACT visual
-% representation for efficiency, although this can be replaced by an independent
-% visual encoder when internal base-policy features are unavailable.
-%
-% Each autonomous collect--reward--update round adds newly collected robot
-% transitions and task outcomes to replay before updating the off-policy actor
-% and critics.
-%
-% Human corrections are provided through a SpaceMouse as residual adjustments
-% to the base-policy action.
-% --- EXTENDED TEXT (optional) END ---
+\subsection{Real-robot tasks}
 
-% Figure 3 is declared immediately after Experimental Setup so it can enter the
-% float queue earlier. Q1 already refers to panel (c).
-\begin{figure*}[!t]
+We use the 7-DoF right arm of a humanoid robot with a 3D-printed claw gripper.
+Each task has a frozen ACT policy
+\cite{zhao2023learningfinegrainedbimanualmanipulation} trained on about 55
+demonstrations on average. \textbf{Tray stacking}: align and stack an
+industrial tray on another. \textbf{Marker insertion}: insert a marker into a
+narrow groove. \textbf{Cup stacking}: place a cup into a fixed receiver without
+disturbing it. Corrections were collected through a SpaceMouse on 10 (tray),
+12 (marker) and 12 (cup) base-policy rollouts. ARC then ran two autonomous
+collect--reward--update rounds per task.
+
+\subsection{Simulated tasks}
+
+We use two tasks of the Colosseum V2 benchmark \cite{morgan2026colosseumv2},
+built on ManiSkill, at 20\,Hz joint-position control.
+\textbf{Threading} (\texttt{DualArmThreading}) is bimanual: two 7-DoF arms
+must pass a needle through a ring ($m=14$). The base is the benchmark's
+released multi-task bimanual ACT-CLIP policy, used unchanged; it succeeds on
+72\% of our validation episodes. \textbf{Hammer} (\texttt{HammerNail}) is a
+single-arm task ($m=7$) with a task-trained ACT policy (chunk 30, executing 30
+steps per plan), 89\% on its validation block. Episodes last up to 192
+(Threading) and 247 (Hammer) steps. A human operator used a virtual 6-DoF
+panel to collect 29 correction episodes on Threading (329 human-active ticks)
+and 20 episodes on Hammer, of which 12 contain corrections (364 ticks).
+
+\subsection{Baselines}
+
+\textbf{Frozen base} (ACT). \textbf{Direct supervised residual} (hardware): a
+two-hidden-layer MLP ($[512,256]$) on the same context $x_t$, trained with
+SmoothL1 loss to predict the full seven-joint human residual $r_t^H$ and
+applied through the same learned gate as ARC. \textbf{HG-DAgger-style
+fine-tuning} (simulation): the base policy is fine-tuned once, from its
+deployed weights, on its demonstrations plus the human-active ticks of the same
+correction sessions, with the executed 30-step joint-target chunks as labels
+\cite{kelly2019hgdagger}. Because corrections are only about 2\% of training
+windows, we evaluate both \emph{plain} aggregation (uniform batches) and a
+\emph{25\%} variant in which corrections fill a quarter of every batch, a
+strong single-round baseline. Neither variant collects new interventions on the
+fine-tuned policy, so both are single-round approximations of HG-DAgger.
+\textbf{ResFiT} \cite{ankile2025residualoffpolicyrlfinetuning}: the released
+off-policy residual-RL algorithm with its default hyperparameters, a full-dimensional
+residual and no gate, trained for 150k environment steps on the same frozen
+base.
+
+\subsection{Evaluation protocol}
+
+Hardware: 12 trials per method and task, scored for task success. Simulation:
+100 episodes per method on a fixed validation seed block, identical across
+methods (Threading seeds 1000200--299; Hammer 1000100--199, plus a second
+block 1000200--299). Because seeds fix the initial scene, comparisons are
+paired: for each method we count base-policy failures it \emph{rescues} and
+base-policy successes it \emph{breaks}. We report Wilson 95\% intervals
+\cite{wilson1927probable} for success rates, exact two-sided sign tests on
+discordant episodes, and Newcombe 95\% intervals \cite{newcombe1998paired} for
+paired differences. Threading episodes end at the first success, so success
+once equals terminal success. Hammer episodes run for the full horizon; we
+report \emph{success once} as the headline and success at the end separately,
+and never compare one with the other.
+
+%===============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Q1: ARC improves competent policies}
+\label{sec:res_main}
+
+\begin{figure*}[t]
     \centering
-    \includegraphics[width=0.7\textwidth]{figures/fig3_when_where.pdf}
-    \caption{\textbf{WHEN and WHERE.}
-    (a) On 10 untouched autonomous base-policy rollouts, a gate trained on
-    correction-active states never activates, while the pre-intervention gate
-    activates on all 10 (gate activation, not task success).
-    (b) Held-out gate discrimination and the fraction of autonomous-exploration
-    timesteps for which the gate is open.
-    (c) The selected $3$-, $2$-, and $2$-D subspaces retain $97.3\%$,
-    $96.0\%$, and $97.7\%$ of squared correction magnitude for tray, marker,
-    and cup, respectively.
-    (d) Marker corrections, exploration probes, and deployed ARC residuals in
-    the learned corrective basis; PC denotes principal component.}
-    \label{fig:when_where_results}
+    \includegraphics[width=\textwidth]{figures/F_results_combined.pdf}
+    \caption{\new{\textbf{ARC improves competent policies on a real robot and
+    in simulation.} Left: three precision tasks on a real robot, 12 trials per
+    method (labels: successes). Right: two simulated tasks, 100 seed-matched
+    episodes per method (labels: success \%). The supervised residual is
+    trained to reproduce the seven-joint human correction and runs behind the
+    same gate as ARC; HG-DAgger fine-tunes the base policy on the same
+    correction sessions; ResFiT is residual RL without human structure. Error
+    bars: Wilson 95\% intervals.}}
+    \label{fig:results}
 \end{figure*}
-% \KZT{Say PC is principal component. Also 2nd figure does not make much sense imo}
-% \vspace{-6mm}
 
-% --- EXTENDED TEXT (optional) START: extended Fig. 3 caption for arXiv ---
-% In panel (b), residual control is active for only $8.5\%$ and $21.3\%$ of
-% marker and cup exploration timesteps. Worst leave-one-episode-out subspace
-% similarities in panel (c) are $0.993$, $0.995$, and $0.999$.
-% --- EXTENDED TEXT (optional) END ---
-\subsection{Q1: Can ARC Improve Last-Mile Precision?}
-\label{sec:overall_results}
-As shown in Fig.~\ref{fig:overall_results}, ARC improves the frozen base policy
-from $58.3\%$ ($7/12$) to $100.0\%$ ($12/12$) on tray stacking, from
-$25.0\%$ ($3/12$) to $58.3\%$ ($7/12$) on marker insertion, and from
-$16.7\%$ ($2/12$) to $66.7\%$ ($8/12$) on cup stacking. Across all three
-tasks, the base policy reaches the relevant manipulation phase, but small
-execution errors become consequential during tray alignment, near the marker
-groove, or while placing a cup without disturbing the receiver. ARC therefore
-acts as a selective correction layer rather than a replacement policy. Tray
-stacking is also the most precision-demanding task in our setup and exhibits
-three corrective directions rather than two for the other tasks, consistent
-with the lower performance of direct supervised correction
-(Fig.~\ref{fig:when_where_results}(c)).
-% \PRT{love the term last-mile precision, you should use it more often}
-% \PRT{have to explain why the middle bar is lower than the first in the first task}
+\begin{table}[t]
+\centering
+\caption{Real-robot success (of 12 trials) with Wilson 95\% intervals (\%).}
+\label{tab:robot}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Task & Frozen ACT & Supervised residual & ARC \\
+\midrule
+Tray & 7 \ci{32.0}{80.7} & 3 \ci{8.9}{53.2} & \textbf{12} \ci{75.7}{100} \\
+Marker & 3 \ci{8.9}{53.2} & 5 \ci{19.3}{68.0} & \textbf{7} \ci{32.0}{80.7} \\
+Cup & 2 \ci{4.7}{44.8} & 3 \ci{8.9}{53.2} & \textbf{8} \ci{39.1}{86.2} \\
+\midrule
+Total & 12/36 \ci{20.2}{49.7} & 11/36 \ci{18.0}{46.9} & \textbf{27/36} \ci{58.9}{86.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-% --- EXTENDED TEXT (optional) START: expanded Q1 discussion for arXiv ---
-% These improvements are obtained without modifying ACT or revisiting its
-% original training data, and after only two rounds of residual learning.
-% ARC preserves the base behavior where it is already sufficient and introduces
-% residual control only where additional precision is needed.
-% --- EXTENDED TEXT (optional) END ---
-\subsection{Q2: What Do Human Corrections Tell Us About WHEN and WHERE?}
-\label{sec:when_where_results}
-\textbf{WHEN.}
-As a baseline, we train a correction-active classifier using states from within
-human correction bouts as positives. In contrast, the pre-intervention gate is
-trained on the preceding robot-controlled states, matching the condition
-encountered at autonomous deployment. This distinction matters: the former
-activates on none of 10 independently collected autonomous base-policy
-rollouts, while the latter activates on all 10
-(Fig.~\ref{fig:when_where_results}(a)). For marker insertion, the
-pre-intervention gate achieves an area under the receiver operating
-characteristic curve (AUROC) of $0.853$ and an area under the precision--recall
-curve (AUPRC) of $0.137$, compared with a positive-class prevalence of $0.037$,
-and identifies $17/36$ held-out correction onsets. The cup gate achieves AUROC
-$0.862$ and AUPRC $0.340$. The learned gate remains selective during autonomous
-exploration: residual control is active for only $8.5\%$ of marker and
-$21.3\%$ of cup timesteps.
-% \KZT{Whats the correction-active classifier and whats the pre-intervention
-% formula. It's not super clear}
-% \KZT{Spell out acronoymns AUROC, AUPRC and cite}
+\textbf{Real robot.} ARC raises success from 7 to 12 of 12 on tray stacking,
+from 3 to 7 on marker insertion and from 2 to 8 on cup stacking, 12/36 to
+27/36 overall (Fig.~\ref{fig:results}, Table~\ref{tab:robot}). In all
+three tasks the base policy reaches the relevant interaction; failures come
+from small errors during tray alignment, at the groove, or while placing the
+cup without disturbing the receiver. The supervised residual, trained on the
+same corrections and applied through the same gate, does not improve on the
+base overall (11/36) and is worst on tray stacking (3/12).
 
-% Figure 4 enters the float queue early so LaTeX can place it near Q3.
-\begin{figure}[!t]
+
+\begin{table*}[t]
+\centering
+\caption{Simulation results on seed-matched validation blocks (100 episodes each). Success with Wilson 95\% intervals;
+rescued/broken and exact sign-test $p$ are relative to the frozen base on the same seeds.}
+\label{tab:sim}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Threading} & \multicolumn{2}{c}{Hammer, success once} & \multicolumn{2}{c}{Hammer, success at end}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Method & Success & Resc./broken ($p$) & Success & Resc./broken ($p$) & Success & Resc./broken ($p$)\\
+\midrule
+Frozen ACT & 72 \ci{62.5}{79.9} & -- & 89 \ci{81.4}{93.7} & -- & 82 \ci{73.3}{88.3} & -- \\
+ResFiT (150k) & 0 \ci{0}{3.7} & 0 / 72 & 0 \ci{0}{3.7} & 0 / 89 & 0 \ci{0}{3.7} & -- \\
+HG-DAgger, plain & 78 \ci{68.9}{85.0} & 10 / 4 (0.18) & 93 \ci{86.3}{96.6} & 5 / 1 (0.22) & 78 \ci{68.9}{85.0} & 11 / 15 (0.56)\\
+HG-DAgger, 25\% & \textbf{85} \ci{76.7}{90.7} & 14 / 1 (0.001) & 92 \ci{85.0}{95.9} & 6 / 3 (0.51) & 83 \ci{74.5}{89.1} & 13 / 12 (1.0)\\
+ARC & \textbf{85} \ci{76.7}{90.7} & 14 / 1 (0.001) & \textbf{93} \ci{86.3}{96.6} & 9 / 5 (0.42) & \textbf{87} \ci{79.0}{92.2} & 13 / 8 (0.38)\\
+\midrule
+\multicolumn{7}{@{}p{0.9\textwidth}@{}}{\emph{\new{Hammer, second seed block:}} ACT 98 \ci{93.0}{99.4}, ARC 95 \ci{88.8}{97.8} (2 / 5, $p=0.45$); at end ACT 89, ARC 91. HG-DAgger: \pending{plain and 25\% on this block}.}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Simulation.} On Threading, ARC improves the released ACT-CLIP policy
+from 72 to 85 of 100, rescuing 14 base failures and breaking one base success
+($p=0.001$; Fig.~\ref{fig:results}, Table~\ref{tab:sim}). The base
+policy's weights are unchanged. On Hammer, where the base already succeeds on
+89 of 100 episodes, ARC reaches 93 (9 rescued, 5 broken); this gain is not
+significant ($p=0.42$). On a second Hammer block, where ACT is at 98, ARC
+scores 95 (2 rescued, 5 broken, $p=0.45$). We therefore do not claim a
+reliable Hammer improvement: with the base near ceiling, the few remaining
+failures are outnumbered by the risk of disturbing successes, and ARC's
+benefit there is within noise in both directions.
+
+\subsection{Q2: Comparison with correction imitation and residual RL}
+\label{sec:res_baselines}
+
+\textbf{Correction imitation.} Single-round HG-DAgger-style fine-tuning on the
+same correction sessions is a strong baseline once corrections are upweighted.
+With plain aggregation, corrections make up about 2\% of training windows and
+Threading improves only to 78 (10 rescued, 4 broken). Filling 25\% of each
+batch with corrections reaches 85, the same rate as ARC, also with 14 rescued
+and one broken. Paired differences between ARC and either variant are not
+significant on any task or metric (Table~\ref{tab:paired}); the intervals span
+roughly $\pm 7$ points, so they show neither a difference nor equivalence.
+The two methods also do not reach 85 on the same episodes: each succeeds on
+five Threading episodes the other fails. On Hammer, success once is
+statistically indistinguishable for all three (92--93); at the end of the
+episode ARC holds 87 against 78 (plain) and 83 (25\%), again not significant.
+
+\begin{table}[t]
+\centering
+\caption{Paired ARC $-$ HG-DAgger differences (points), Newcombe 95\% interval; episodes solved only by ARC vs only by HG-DAgger; sign-test $p$.}
+\label{tab:paired}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Task, metric & ARC $-$ plain & ARC $-$ 25\% \\
+\midrule
+Threading & $+7$ \ci{$-0.6$}{$+14.8$}; 11 vs 4; .12 & $0$ \ci{$-6.6$}{$+6.6$}; 5 vs 5; 1.0 \\
+Hammer, once & $0$ \ci{$-6.3$}{$+6.3$}; 4 vs 4; 1.0 & $+1$ \ci{$-6.6$}{$+8.7$}; 7 vs 6; 1.0 \\
+Hammer, end & $+9$ \ci{$-0.4$}{$+18.4$}; 16 vs 7; .09 & $+4$ \ci{$-5.3$}{$+13.4$}; 13 vs 9; .52 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The methods differ in what they consume and modify (Table~\ref{tab:budget}).
+HG-DAgger fine-tunes the entire base policy on 100 demonstrations plus all 29
+Threading correction episodes and uses no autonomous interaction. ARC leaves
+the base untouched, fits its gate and basis from the same sessions---its
+basis from the 18 Threading episodes in which the correction recovered a base
+failure (238 ticks)---and then uses 129,648 autonomous environment steps (about
+1.8 hours of simulated time at 20\,Hz) over two collect--update rounds. The
+extra autonomous interaction is ARC's cost; the frozen base and the local,
+gated modification are what it buys (Sec.~\ref{sec:res_localization}).
+
+\begin{table*}[t]
+\centering
+\caption{Human data, autonomous interaction and what each method trains (simulation).}
+\label{tab:budget}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+& Threading ARC & Threading HG-DAgger & Hammer ARC & Hammer HG-DAgger & ResFiT \\
+\midrule
+Correction episodes used & 18 (WHERE); 28 (WHEN) & 29 & 12 & 12 & none \\
+Human-active ticks used & 238 (11.9\,s) & 329 (16.5\,s) & 364 (18.2\,s) & 364 (18.2\,s) & none \\
+Demonstrations used & none & 100 (16,497 windows) & none & 100 (22,358 windows) & 100 (offline buffer) \\
+Autonomous env.\ steps & 129,648 & 0 & 118,560 & 0 & 150,000 \\
+Rounds / updates & 2 rounds; TD3 30k updates & 5k iters, batch 256 & 1 round; TD3 30k updates & 5k iters, batch 128 & online, UTD 4 \\
+Trained & gate, actor ($\approx$1.2M), critic & full base policy (CLIP frozen) & gate, actor ($\approx$0.9M), critic & full base policy & residual actor, critic \\
+Base policy modified & no & yes & no & yes & no \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/fig4_what.pdf}
-    \caption{\textbf{WHAT: same support, different corrections.}
-    (a) Within $B_H$, supervised prediction reduces held-out human-residual
-    error only from $1.98^\circ$ to $1.90^\circ$ ($4.0\%$), while oracle
-    projection gives a $1.23^\circ$ lower bound.
-    (b) On the same 2,499 gate-open states, median max-joint residual magnitude
-    is $0.52^\circ$ for supervision and $0.14^\circ$ for ARC ($3.7\times$).
-    (c) With the same $B_H$ and residual bounds, PC$_1$ sign agreement is
-    $38\%$ on non-trivial states, while $22\%$ of supervised versus $0\%$ of
-    ARC predictions reach at least half the allowed bound.}
-    \label{fig:what_results}
+    \includegraphics[width=\linewidth]{figures/F3_threading_interaction.pdf}
+    \caption{\textbf{Threading success vs autonomous interaction.} ARC (blue)
+    after its first and second collect--update rounds, paired on the
+    validation block. ResFiT: step-0 (zero residual) and final checkpoints,
+    paired on the same block (squares); its training-time evaluations (50
+    unpaired episodes each) are shown in grey. Horizontal lines: HG-DAgger,
+    which uses no autonomous steps but fine-tunes the base on human data.}
+    \label{fig:interaction}
 \end{figure}
 
-\textbf{WHERE.}
-Temporal localization still leaves a seven-joint residual space. Human
-corrections instead concentrate in compact and reproducible subspaces
-(Fig.~\ref{fig:when_where_results}(c--d)): tray stacking requires three
-directions, while marker insertion and cup stacking require two, retaining
-$97.3\%$, $96.0\%$, and $97.7\%$ of squared correction magnitude. Worst
-leave-one-episode-out subspace similarities are $0.993$, $0.995$, and $0.999$.
-For marker insertion, the same learned basis defines the bounded exploration
-probes and contains the residuals produced by deployed ARC.
+\textbf{Residual RL without human structure.} ResFiT, run with its released
+hyperparameters on the same frozen bases, collapses: after 150k steps it
+succeeds on 0 of 100 episodes on both tasks, breaking all 72 Threading and all
+89 Hammer base successes (Table~\ref{tab:sim}). This is not an evaluation
+artifact: its zero-residual step-0 checkpoints reproduce the base (71/100 on
+Threading, 91/100 on Hammer). Its training-time evaluations fall to zero
+within 10k--20k steps (Fig.~\ref{fig:interaction}) as the residual saturates:
+at the final checkpoint the mean residual magnitude is 99.5\% of its bound on
+Threading and 75\% on Hammer. We attribute the 0/100 to this training run of
+the released configuration, not to residual RL in general; we did not retune
+it. The contrast nevertheless shows the failure mode that ARC's structure is
+designed to prevent: an ungated residual over the full action space
+disturbs every segment of a competent trajectory. Because ResFiT differs from
+ARC in gate, search space, algorithm and scale at once, it does not isolate
+the contribution of WHERE; that requires the matched ablation in
+Sec.~\ref{sec:res_ablation}.
 
-% --- EXTENDED TEXT (optional) START: expanded Q2 reasoning for arXiv ---
-% The central difficulty is that a gate trained to recognize an ongoing human
-% correction sees states that the human has already modified. At deployment,
-% however, ARC must decide whether to intervene from the robot's own trajectory,
-% before that modification has occurred. We therefore compare a
-% correction-active formulation with our pre-intervention formulation, which
-% predicts an upcoming intervention from the five preceding robot-controlled
-% states.
-%
-% Although the correction-active formulation performs well on held-out
-% intervention data, it activates on none of 10 independently collected
-% autonomous base-policy rollouts.
-%
-% Temporal localization alone still leaves a seven-joint residual action space.
-% If a small number of interventions consistently occupy the same
-% low-dimensional multi-joint subspace, autonomous refinement can search within
-% that support rather than perturbing joints independently.
-%
-% The selected corrective dimension is task-dependent and remains highly stable
-% across correction episodes. The marker projection additionally illustrates
-% the geometry of the human-supported exploration distribution.
-% --- EXTENDED TEXT (optional) END ---
-\subsection{Q3: Should Human Corrections Define WHAT to Execute?}
-\label{sec:what_results}
+\subsection{Q3: WHEN---pre-intervention gates transfer and localize}
+\label{sec:res_when}
 
-Our primary supervised baseline directly predicts the seven-joint human
-residual $r_t^H$ from the same context $x_t$ and applies it through the same
-learned gate. It achieves $3/12$, $5/12$, and $3/12$ successes on tray,
-marker, and cup, compared with ARC's $12/12$, $7/12$, and $8/12$
-(Fig.~\ref{fig:overall_results}). This comparison differs in both
-\emph{WHAT}---direct regression versus reward learning---and
-\emph{WHERE}---the full seven-joint residual space versus
-$\operatorname{span}(B_H)$. To isolate WHAT, we therefore train an additional
-WHERE-matched supervised policy using the same human corrections projected into
-$B_H$ and the same residual bounds as ARC.
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/F_when_fix.pdf}
+    \caption{\new{\textbf{WHEN the gate fires, and what the residual fixes}
+    (bimanual threading, one validation scene). Top: the frozen ACT policy
+    carries the needle to the ring but holds it beside the ring until the
+    episode ends. Bottom: ARC on the same scene. Frames show the same ticks;
+    the right column zooms in on the needle and ring at the end of each
+    episode. The plot shows the gate probability on the base rollout: it rises
+    as the arms approach the ring, crosses the threshold at tick 136, and the
+    gate opens (shaded). Only then does ARC add a residual (blue,
+    $\|r_t\|\le 0.2$\,rad); the needle passes through the ring at tick 157.
+    Before tick 136 the two rollouts are identical.}}
+    \label{fig:when_fix}
+\end{figure*}
 
-Even after matching WHERE, supervision does not recover ARC's residual
-behavior. As Fig.~\ref{fig:what_results} shows, supervised prediction only
-slightly improves held-out human-residual error and produces substantially
-larger residuals than ARC on the same gate-open states. Panel (c) further shows
-that the two policies select different coefficients within the same corrective
-support. Thus, human corrections provide useful structure for refinement, but
-directly imitating them does not reproduce the correction selected from
-autonomous task reward.
-% \KZT{Its not clear how the PC signs are an important argument}
-% \KZT{This sentence is way more complicated that it needs to be. You could just
-% say something along the lines that using RL in Bh is better than IL in Bh}
+\textbf{Transfer to autonomous execution.} We compare the pre-intervention gate
+with a gate trained on correction-active states, using the marker task. Both
+are evaluated on 10 independently collected autonomous base-policy rollouts
+that no human touched. The correction-active gate never opens on any of them
+(its score never stays above threshold long enough to open), while the pre-intervention gate
+opens on all 10. The correction-active gate fits
+its own training distribution, but that distribution---states the human has
+already altered---does not occur without a human. These counts measure gate
+activation, not task success. \new{Fig.~\ref{fig:when_fix} shows what the
+pre-intervention gate does in a single episode: it stays closed while the base
+policy carries out the parts of the task it performs well, opens only as the
+needle reaches the ring, and closes again once the needle is through.}
 
-% --- EXTENDED TEXT (optional) START: expanded Q3 baseline details for arXiv ---
-% The primary supervised baseline is a two-hidden-layer MLP with hidden sizes
-% $[512,256]$. It receives $x_t=[\phi_B(I_t),q_t,a_t^B]$ and is trained with
-% SmoothL1 loss on observed human residuals. At deployment, its prediction is
-% applied through the same learned intervention gate as ARC.
-%
-% This matched analysis does not imply that the human correction is
-% uninformative. Rather, its timing and geometry provide useful structure while
-% directly reproducing its instantaneous action is not sufficient to recover
-% the residual behavior selected by reward-driven refinement.
-% --- EXTENDED TEXT (optional) END ---
+\textbf{Discrimination.} With an episode-held-out split, the marker gate
+reaches an AUROC of 0.853 and an AUPRC of 0.137 at a positive prevalence of
+0.037, and detects 17 of 36 held-out correction onsets; the cup gate reaches
+0.862 and 0.340. In simulation the Threading gate reaches 0.945 and 0.619 at a
+prevalence of 0.009 and fires in time on 15 of 18 held-out recoveries. The
+Hammer gate is weaker (0.760 and 0.075; 7 of 12) (Table~\ref{tab:when}).
+
+\begin{table}[t]
+\centering
+\caption{Pre-intervention gates. Episode-held-out discrimination, and gate behavior on the deployment
+evaluation (episodes in which the residual became active, split by the base policy's own outcome on the same seed).}
+\label{tab:when}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& Marker & Cup & Threading & Hammer \\
+\midrule
+AUROC & 0.853 & 0.862 & 0.945 & 0.760 \\
+AUPRC (prevalence) & 0.137 (0.037) & 0.340 & 0.619 (0.009) & 0.075 \\
+Held-out onsets detected & 17/36 & -- & 15/18 & 7/12 \\
+\midrule
+Ticks with gate open & 8.5\%$^\dagger$ & 21.3\%$^\dagger$ & 5.0\% & 7.0\% \\
+Opens on base failures & -- & -- & 27/28 & 11/11 \\
+Opens on base successes & -- & -- & 15/72 & 57/89 \\
+\bottomrule
+\multicolumn{5}{@{}l}{\footnotesize $^\dagger$During autonomous exploration rollouts.}
+\end{tabular}}
+\end{table}
+
+
+
+\textbf{Selectivity at deployment.} On the Threading validation block the gate
+opens on 27 of the 28 episodes the base fails and on only 15 of its 72
+successes, and it is open on 5.0\% of control ticks
+(Table~\ref{tab:when}). The gate thus finds the failing episodes
+almost exhaustively while leaving most successful ones untouched. On Hammer
+the gate is permissive: the residual activates on all 11 base failures but
+also on 57 of 89 base successes (7.0\% of ticks). There, sparing the successes
+relies on the actor outputting near-zero residuals, which it does not always
+achieve: Hammer is the task on which ARC breaks the most base successes (5 per
+block). Gate quality therefore varies by task, and the Hammer result shows the
+cost of a weak gate when the base is near ceiling. Gate-on fractions on
+hardware are similarly small: 8.5\% (marker) and 21.3\% (cup) of exploration
+ticks.
+
+\subsection{Q4: WHERE---corrections are low-dimensional and stable}
+\label{sec:res_where}
+
+\begin{table}[t]
+\centering
+\caption{Human correction subspaces. Squared correction magnitude captured by the retained directions;
+LOEO = smallest leave-one-episode-out principal-angle cosine to the full subspace.}
+\label{tab:where}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Task & Joints & Episodes / ticks & $d_H$ & Retained & LOEO \\
+\midrule
+Tray & 7 & 10 / 2,462 & 3 & 97.3\% & 0.993 \\
+Marker & 7 & 12 / 602 & 2 & 96.0\% & 0.995 \\
+Cup & 7 & 12 / 1,673 & 2 & 97.7\% & 0.999 \\
+Threading & 14 & 18 / 238 & 4 & 98.7\% & \new{0.995} \\
+Hammer & 7 & 12 / 364 & 3 & 99.9\% & 0.9997 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across five tasks and two embodiments, two to four directions capture 96--99.9\%
+of the squared magnitude of the human corrections (Table~\ref{tab:where}). On Threading, four of fourteen bimanual
+joint directions retain 98.7\% (cumulative 52.2, 81.3, 96.3 and 98.7\% for
+the first four); on Hammer, three of seven retain 99.9\% (77.3, 13.9 and
+8.7\%). The subspaces are stable: removing any single correction episode
+leaves a subspace whose smallest principal-angle cosine to the full one is at
+least 0.993 on every task. The dimension is
+task-dependent: tray stacking needs three directions on hardware, while
+marker insertion and cup stacking need two.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/F_explore.pdf}
+    \caption{\new{\textbf{What exploration inside WHERE looks like}
+    (bimanual threading, one validation scene on which the base policy
+    fails). The same scene is replayed with no residual and with a residual
+    of one human-scale step ($\pm\sigma_k$) along each of the first two
+    human directions, applied only while the gate is open. Frames: end of
+    each episode, zoomed on needle and ring (blue: success, red: failure).
+    Two of the four signed directions, $+$PC$_1$ and $-$PC$_2$, turn the
+    failure into a success. Right: the probes in the coefficient plane, and
+    the coefficients ARC's trained actor chose on this scene at each
+    gate-open tick. ARC's residual lies along exactly the two directions
+    whose probes succeeded.}}
+    \label{fig:explore}
+\end{figure*}
+
+\new{\textbf{What exploration inside WHERE looks like.}
+Fig.~\ref{fig:explore} replays one Threading scene that the base policy
+fails, once with no residual and once with a human-scale step along each
+signed direction of the first two human directions. Because each human
+direction moves both arms in a coordinated way, a single coefficient changes
+how the needle meets the ring; two of the four signed directions succeed and
+two fail. Paired rollouts like these give the critic action contrasts from
+identical states, and the trained actor's residual on this scene lies along
+exactly the two successful directions.}
+
+These measurements establish that corrections have compact, reproducible
+geometry. They do not by themselves establish that searching inside this
+geometry makes reinforcement learning more efficient than searching in a
+random or full space of the same physical scale; that is tested in
+Sec.~\ref{sec:res_ablation}.
+
+\subsection{Q5: WHAT---reward chooses different residuals than imitation}
+\label{sec:res_what}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/F_what.pdf}
+    \caption{\new{\textbf{Same subspace, different corrections} (marker
+    insertion, real robot). Imitation and ARC share the basis $B_H$, its bound
+    (blue box) and the context, and are queried on the same 2,499 gate-open
+    states. (a) The human corrections (light grey) are large and spread along
+    the two retained directions; imitation (grey) reproduces their spread up to
+    the bound, while ARC (blue) chooses small residuals near the origin.
+    (b) Per-state maximum joint residual: the median is $0.52^\circ$ for
+    imitation and $0.14^\circ$ for ARC.}}
+    \label{fig:what}
+\end{figure}
+
+The direct supervised baseline of Table~\ref{tab:robot} differs from ARC in
+two ways: it imitates the human action (WHAT) and it acts in the full
+seven-joint space (WHERE). To separate the two, we trained a WHERE-matched
+supervised actor on the marker task: the same basis $B_H$, the same bounds and
+the same context as ARC, regressing the human residuals projected into $B_H$.
+We then compare its outputs with ARC's on the same 2,499 gate-open states
+(Fig.~\ref{fig:what}).
+
+Imitation learns little of the human residual even inside the subspace: its
+held-out error drops from $1.98^\circ$ for a zero residual to $1.90^\circ$ (4\%),
+whereas the best possible prediction within $B_H$ would reach $1.23^\circ$.
+Human corrections at a given state are noisy, so the regression averages them.
+It nonetheless predicts residuals 3.7 times larger than ARC's (median max-joint
+$0.52^\circ$ vs $0.14^\circ$), and 22\% of its predictions reach half the bound,
+against none of ARC's. Where both predict a non-trivial first coefficient,
+they agree in sign on only 38\% of states. Reward-driven refinement therefore
+selects small, targeted residuals that are often not the ones imitation would
+produce from the same corrections. This analysis compares actions, not task
+success: the WHERE-matched supervised actor has not been evaluated in task
+trials \pending{WHERE-matched supervised success on hardware, if run}.
+
+\subsection{Localized modification}
+\label{sec:res_localization}
+
+Because ARC only acts through its gate, it modifies the base on few ticks and
+few episodes. On Threading the residual is active on 5.0\% of control ticks;
+the median per-episode maximum residual on base-failure episodes is 0.179\,rad.
+It changes the outcome of 15 episodes, 14 of them base failures. On Hammer the
+residual is active on 7.0\% of ticks. HG-DAgger, in contrast, changes the
+policy everywhere; its per-tick deviation from the original base on its own
+trajectories \pending{shadow-ACT deviation, mean and P95, ARC vs HG-DAgger}.
+Equal success rates can thus hide different modifications: ARC and the 25\%
+HG-DAgger variant rescue overlapping but distinct sets of Threading failures.
+
+\subsection{Q6: Generalization to unseen configurations}
+\label{sec:res_generalization}
+
+We test H3 with the benchmark's own spatial perturbations
+\cite{morgan2026colosseumv2}. Each task places its objects in a fixed
+placement region; the \emph{mild} shift enlarges every region by $1.5\times$
+per axis and the \emph{moderate} shift by $2\times$, with the same center. The
+training regions are $\pm3$\,cm for the Hammer hammer and $10\times10$\,cm for
+each of the Threading ring stand and needle. An episode counts as
+\emph{unseen} if any object starts outside its training region, a placement
+that occurred in no demonstration, correction or RL rollout \new{(Fig.~\ref{fig:unseen})}; headline numbers
+use unseen episodes only, with all-episode numbers alongside. A fresh seed
+block (1000300--399) under the original distribution separates the effect of
+new seeds from that of the shift. All checkpoints, gates, thresholds and
+residual bounds are those of Table~\ref{tab:sim}; nothing is tuned on shifted
+scenes.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/F_unseen.pdf}
+    \caption{\new{\textbf{Unseen configurations} (hammer). (a) A start inside
+    the training region ($\pm3$\,cm), where every demonstration, correction
+    and RL rollout began. (b) A start under the benchmark's $2\times$ placement
+    perturbation; the faint hammer marks the seen start of (a). (c) The
+    training region inside the $1.5\times$ and $2\times$ regions, with the two
+    starts marked; over 200 seeds, 58\% and 76\% of episodes start outside the
+    training region.}}
+    \label{fig:unseen}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Unseen-scene evaluation (success \%, unseen episodes only; paired seeds).}
+\label{tab:generalization}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Task & Condition & ACT & ARC & HG 25\% & HG plain \\
+\midrule
+Threading & seen, fresh seeds & \pending{} & \pending{} & \pending{} & \pending{} \\
+ & mild ($1.5\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
+ & moderate ($2\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
+Hammer & seen, fresh seeds & \pending{} & \pending{} & \pending{} & \pending{} \\
+ & mild ($1.5\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
+ & moderate ($2\times$) & \pending{} & \pending{} & \pending{} & \pending{} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\pending{Results paragraph. Report, for each shift: success with Wilson
+intervals; rescued/broken vs ACT; paired ARC $-$ HG-DAgger differences with
+Newcombe intervals; change in each method's improvement over ACT relative to
+the seen block; and gate activation on base failures and successes under
+shift. If ARC does not retain its improvement, or HG-DAgger degrades less,
+state that directly and discuss whether the shifted failures require
+directions outside $B_H$.}
+
+\subsection{Ablations}
+\label{sec:res_ablation}
+
+\textbf{Is the human subspace what makes RL work?} The decisive test of WHERE
+holds the gate, features, reward, TD3 objective, interaction budget and
+evaluation seeds fixed and changes only the search space: (i) the human basis
+$B_H$; (ii) a random subspace of the same dimension, with executed joint-offset
+magnitudes matched to the human bounds; and (iii) an unrestricted joint
+residual with per-joint bounds matched to the human ones.
+\pending{Hammer first: success, rescued/broken, actor saturation and learning
+curves for (i)--(iii). If the random subspace matches the human one, the value
+of WHERE lies in dimensionality and bounds rather than human content; report it
+as such.}
+
+\textbf{Is the gate needed?} Disabling the gate yields the frozen base (72 on
+Threading, 89 on Hammer). An always-open gate with the same $B_H$, TD3 and
+budget \pending{always-on ablation, if completed}.
+
+\textbf{Label window.} The deployed gates label $L=5$ pre-onset states.
+\pending{offline refit of both simulation gates with $L\in\{1,3,5,10\}$ on
+the same episode-disjoint folds: AUROC, AUPRC, timely onset detection, false
+activations}.
 
 %===============================================================================
-\section{Conclusion and Discussion}
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{What the corrections supplied.} Across both platforms, the timing and
+geometry of sparse corrections were consistently useful. A gate trained on the
+moments before an intervention transferred to autonomous execution where a gate
+trained on corrected states did not, and on Threading it isolated the failing
+episodes almost exhaustively while touching a fifth of the successful ones.
+The corrections themselves lived in subspaces of two to four directions that
+were stable to the removal of any single episode. Inside this structure, a
+plain TD3 residual with no imitation term improved real-robot success from
+12/36 to 27/36 and simulated Threading from 72 to 85, without modifying the
+base policy.
+
+\textbf{Imitation is competitive.} When corrections are upweighted, single-round
+HG-DAgger matches ARC on Threading and on Hammer. We therefore do not read our
+results as evidence that reward-driven refinement beats imitation in success
+rate. What differs is the mechanism and its cost: HG-DAgger retrains the whole
+policy on human data and needs no autonomous interaction; ARC leaves the policy
+untouched, changes it on a few percent of ticks, and pays for this with about
+$1.2$--$1.3\times10^5$ autonomous steps. On hardware, the supervised residual we
+compared against imitated the full seven-joint correction and did not improve
+on the base; the WHERE-matched analysis shows that even inside the human
+subspace, imitation and reward select different residuals. Which of these
+properties matters more depends on the setting---for instance, whether
+preserving a certified base policy is required, or whether autonomous
+interaction is cheap.
+
+%===============================================================================
+\section{Conclusion}
 \label{sec:conclusion}
 
-ARC uses sparse human corrections to identify \emph{when} residual control is
-needed and \emph{where} in action space to refine, while autonomous task reward
-determines \emph{what} residual is executed. Across three tasks on a real robot,
-this targeted post-training improves last-mile precision without updating the
-base policy or revisiting its original demonstrations.
-
-\textbf{Limitations.}
-ARC currently relies on human correction timing to train the gate that switches
-residual control on and off. This requires collecting task- and
-operator-specific correction examples, and the resulting gate may vary with
-how different humans choose when to intervene. A promising direction is to
-replace or augment this learned gate with a continuously operating
-vision-language-model monitor that could recognize precision-critical states
-and determine when residual refinement is needed, reducing reliance on
-task-specific human correction timing.
-
-% --- EXTENDED TEXT (optional) START: extended Discussion for arXiv ---
-% The matched Q3 analysis isolates the action-space support when comparing
-% supervised and reward-driven residual behavior, while broader ablations of
-% the temporal gate and full-dimensional autonomous residual learning remain
-% useful directions for a larger-scale evaluation.
-% --- EXTENDED TEXT (optional) END ---
-
-%===============================================================================
-% EXTENDED VERSION / arXiv APPENDIX
-%
-% Uncomment \appendix and the desired sections below to include an appendix.
-%
-% \appendix
-%
-% \section{Additional Implementation Details}
-% \label{app:implementation}
-%
-% \paragraph{Representation.}
-% The residual modules use
-% $x_t=[\phi_B(I_t),q_t,a_t^B]$. In our implementation $\phi_B(I_t)$ is the
-% frozen ACT visual representation, avoiding a second learned perception model.
-% ARC itself does not require access to ACT internals; an independent frozen
-% encoder can be substituted when base-policy features are unavailable.
-%
-% \paragraph{Predictive gate.}
-% Robot-controlled states sufficiently far from correction bouts form negatives,
-% with a temporal guard interval around each bout to avoid ambiguous labels.
-% Hysteresis uses only classifier outputs, with no task clock, manually specified
-% phase, or semantic task state.
-%
-% \paragraph{Executed residuals.}
-% Controller limits may alter requested residual commands. We therefore store
-% $r_t^{\mathrm{exec}}=a_t^{\mathrm{exec}}-a_t^B$ in replay so that the critic
-% associates reward with actions physically executed by the robot.
-%
-% \section{Additional Analysis of WHEN and WHERE}
-% \label{app:when_where}
-%
-% The correction-active gate performs well on held-out intervention data but
-% fails to transfer to untouched autonomous base-policy rollouts. The
-% pre-intervention formulation instead predicts from robot-controlled states
-% before the human has changed the trajectory. During autonomous exploration,
-% the learned gate activates on only $8.5\%$ of marker and $21.3\%$ of cup
-% timesteps.
-%
-% Correction-space dimensionality is selected jointly from retained correction
-% energy and leave-one-episode-out stability. Tray stacking retains $97.3\%$ of
-% energy in three dimensions; marker insertion and cup stacking retain $96.0\%$
-% and $97.7\%$ in two dimensions. Worst LOEO similarities are $0.993$, $0.995$,
-% and $0.999$.
-%
-% \section{Additional Analysis of WHAT}
-% \label{app:what}
-%
-% The supervised seven-joint baseline uses a two-hidden-layer MLP with hidden
-% dimensions $[512,256]$, receives the same observation as ARC, and is trained
-% with SmoothL1 loss on observed human residuals. Its prediction is applied
-% through the same learned intervention gate.
-%
-% For the WHERE-matched analysis, human corrections are projected into $B_H$
-% and the supervised actor uses the same corrective support and residual bounds
-% as ARC. On held-out marker correction data, its prediction error is
-% $1.90^\circ$, compared with $1.98^\circ$ for zero residual and
-% $1.23^\circ$ for oracle projection into $B_H$. On 2,499 identical gate-open
-% marker states, median max-joint residual magnitude is $0.52^\circ$ for
-% supervised prediction and $0.14^\circ$ for ARC. After removing near-zero
-% coefficients, PC$_1$ sign agreement is $38\%$; $22\%$ of supervised and
-% $0\%$ of ARC predictions reach at least half the residual bound.
-%
-% \section{Extended Discussion}
-% \label{app:discussion}
-%
-% ARC targets a specific regime in which the base policy already captures the
-% broad task and reliably reaches the local precision-critical failure region.
-% The current study uses three tasks and modest evaluation counts. Future work
-% should test multiple human operators, additional embodiments and task
-% distributions, as well as explicit ablations of temporal gating and
-% full-dimensional autonomous residual learning.
-
-%===============================================================================
+Sparse human corrections tell a learning system more than which action to
+take. Their onset identifies when a competent policy is about to fail, and
+their geometry identifies the few coordinated directions in which a fix can
+lie. ARC turns these two signals into a gate and a subspace for a residual that
+is learned from task reward around a frozen policy. On a real robot and in
+simulation, this localized, reward-driven refinement repaired last-mile
+failures while leaving the base policy and most of its behavior untouched, and
+it matched---but did not surpass---a strong correction-imitation baseline.
+\pending{one sentence on the unseen-scene result.}
 
 %% Use plainnat to work nicely with natbib.
 \bibliographystyle{plainnat}
