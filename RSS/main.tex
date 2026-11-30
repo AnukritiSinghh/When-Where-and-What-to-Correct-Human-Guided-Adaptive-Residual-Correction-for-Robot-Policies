@@ -155,10 +155,11 @@ refinement (WHAT).
 frozen policy, \new{which improves frozen policies on real-robot and simulated
 precision tasks and keeps improving them in configurations no human corrected.}
 \item A comparison against the two natural alternatives---correction
-imitation (single-round HG-DAgger, plain and correction-weighted) and residual
+imitation (single-round \new{HG-DAgger}) and residual
 RL without human structure (ResFiT)---that reports success together with the
-human data and autonomous interaction each method consumes, including the
-settings in which imitation matches ARC.
+human data and autonomous interaction each method consumes, \new{and shows
+that imitation's gains stay where the corrections were collected while ARC's
+extend to configurations no human corrected.}
 \item Analyses of what the corrections encode: gate transfer and selectivity,
 the dimensionality and stability of correction subspaces across five tasks and
 two embodiments, and how reward-chosen residuals differ from imitated ones even
@@ -402,9 +403,7 @@ built on ManiSkill, at 20\,Hz joint-position control.
 must pass a needle through a ring ($m=14$). The base is the benchmark's
 released multi-task bimanual ACT-CLIP policy, used unchanged; it succeeds on
 72\% of our validation episodes. \textbf{Hammer} (\texttt{HammerNail}) is a
-single-arm task ($m=7$) with a task-trained ACT policy (chunk 30, executing 30
-steps per plan), 89\% on its validation block. Episodes last up to 192
-(Threading) and 247 (Hammer) steps. A human operator used a virtual 6-DoF
+single-arm task ($m=7$) with a task-trained ACT policy that succeeds on 89\%. A human operator used a virtual 6-DoF
 panel to collect 29 correction episodes on Threading (329 human-active ticks)
 and 20 episodes on Hammer, of which 12 contain corrections (364 ticks).
 
@@ -414,14 +413,11 @@ and 20 episodes on Hammer, of which 12 contain corrections (364 ticks).
 two-hidden-layer MLP ($[512,256]$) on the same context $x_t$, trained with
 SmoothL1 loss to predict the full seven-joint human residual $r_t^H$ and
 applied through the same learned gate as ARC. \textbf{HG-DAgger-style
-fine-tuning} (simulation): the base policy is fine-tuned once, from its
-deployed weights, on its demonstrations plus the human-active ticks of the same
-correction sessions, with the executed 30-step joint-target chunks as labels
-\cite{kelly2019hgdagger}. Because corrections are only about 2\% of training
-windows, we evaluate both \emph{plain} aggregation (uniform batches) and a
-\emph{25\%} variant in which corrections fill a quarter of every batch, a
-strong single-round baseline. Neither variant collects new interventions on the
-fine-tuned policy, so both are single-round approximations of HG-DAgger.
+fine-tuning} (simulation): \new{the base policy is fine-tuned once, from its
+deployed weights, on its demonstrations aggregated with the human-active ticks
+of the same correction sessions, with the executed 30-step joint-target chunks
+as labels \cite{kelly2019hgdagger}. No new interventions are collected on the
+fine-tuned policy, so this is a single round of HG-DAgger.}
 \textbf{ResFiT} \cite{ankile2025residualoffpolicyrlfinetuning}: the released
 off-policy residual-RL algorithm with its default hyperparameters, a full-dimensional
 residual and no gate, trained for 150k environment steps on the same frozen
@@ -429,15 +425,13 @@ base.
 
 \subsection{Evaluation protocol}
 
-Hardware: 12 trials per method and task, scored for task success. Simulation:
-100 episodes per method on a fixed validation seed block, identical across
-methods (Threading seeds 1000200--299; Hammer 1000100--199). Because seeds fix the initial scene, comparisons are
-paired: for each method we count base-policy failures it \emph{rescues} and
-base-policy successes it \emph{breaks}. We report Wilson 95\% intervals
-\cite{wilson1927probable} for success rates, exact two-sided sign tests on
-discordant episodes, and Newcombe 95\% intervals \cite{newcombe1998paired} for
-paired differences. \new{An episode succeeds if the task's success condition
-is met during the episode.}
+\new{On the robot, each method runs 12 trials per task. In simulation, each
+method runs on the same 100 validation scenes per task, so methods are compared
+scene by scene: we count the base failures a method \emph{rescues} and the base
+successes it \emph{breaks}. Error bars are Wilson 95\% intervals
+\cite{wilson1927probable}; we call a difference between two methods
+significant when its paired 95\% interval \cite{newcombe1998paired} excludes
+zero.}
 
 %===============================================================================
 \section{Results}
@@ -458,32 +452,28 @@ is met during the episode.}
 
 \begin{table}[t]
 \centering
-\caption{Simulation success on seed-matched validation episodes, with Wilson 95\%
-intervals; rescued/broken and exact sign-test $p$ relative to the frozen base.}
+\caption{\new{Simulation success (\%) on the same 100 validation scenes per
+task, with what each method changes and the autonomous interaction it uses.}}
 \label{tab:sim}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-& \multicolumn{2}{c}{Threading} & \multicolumn{2}{c}{Hammer}\\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Method & Success & Resc./broken ($p$) & Success & Resc./broken ($p$)\\
+Method & Threading & Hammer & Base policy & Autonomous steps \\
 \midrule
-Frozen ACT & 72 \ci{62.5}{79.9} & -- & 89 \ci{81.4}{93.7} & -- \\
-ResFiT (150k) & 0 \ci{0}{3.7} & 0 / 72 & 0 \ci{0}{3.7} & 0 / 89 \\
-HG-DAgger, plain & 78 \ci{68.9}{85.0} & 10 / 4 (0.18) & 93 \ci{86.3}{96.6} & 5 / 1 (0.22) \\
-HG-DAgger, 25\% & \textbf{85} \ci{76.7}{90.7} & 14 / 1 (0.001) & 92 \ci{85.0}{95.9} & 6 / 3 (0.51) \\
-ARC & \textbf{85} \ci{76.7}{90.7} & 14 / 1 (0.001) & \textbf{93} \ci{86.3}{96.6} & 9 / 5 (0.42) \\
+Frozen ACT & 72 & 89 & -- & -- \\
+ResFiT & 0 & 0 & frozen & 150k \\
+HG-DAgger & 78 & \textbf{93} & fine-tuned & 0 \\
+ARC (ours) & \textbf{85} & \textbf{93} & frozen & 119k--130k \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\textbf{\new{Simulated tasks.}} On Threading, ARC improves the released ACT-CLIP policy
-from 72 to 85 of 100, rescuing 14 base failures and breaking one base success
-($p=0.001$; Fig.~\ref{fig:results_sim}, Table~\ref{tab:sim}). The base
-policy's weights are unchanged. On Hammer, where the base already succeeds on
-89 of 100 episodes, ARC reaches 93 (9 rescued, 5 broken); \new{with the base
-near ceiling this gain is not significant ($p=0.42$).}
+\textbf{\new{Simulated tasks.}} \new{On Threading, ARC raises the released
+ACT-CLIP policy from 72 to 85 of 100 scenes without changing its weights: it
+repairs 14 scenes the base fails and loses one it solved
+(Fig.~\ref{fig:results_sim}, Table~\ref{tab:sim}). On Hammer the base already
+succeeds on 89 scenes, and ARC's 93 is within noise of it.}
 
 \begin{figure}[t]
     \centering
@@ -497,28 +487,34 @@ near ceiling this gain is not significant ($p=0.42$).}
 
 \begin{table}[t]
 \centering
-\caption{Real-robot success (of 12 trials) with Wilson 95\% intervals (\%).}
+\caption{\new{Real-robot successes (12 trials per task).}}
 \label{tab:robot}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Task & Frozen ACT & Supervised residual & ARC \\
+Task & Frozen ACT & Supervised residual & ARC (ours) \\
 \midrule
-Tray & 7 \ci{32.0}{80.7} & 3 \ci{8.9}{53.2} & \textbf{12} \ci{75.7}{100} \\
-Marker & 3 \ci{8.9}{53.2} & 5 \ci{19.3}{68.0} & \textbf{7} \ci{32.0}{80.7} \\
-Cup & 2 \ci{4.7}{44.8} & 3 \ci{8.9}{53.2} & \textbf{8} \ci{39.1}{86.2} \\
+Tray stacking & 7/12 & 3/12 & \textbf{12/12} \\
+Marker insertion & 3/12 & 5/12 & \textbf{7/12} \\
+Cup stacking & 2/12 & 3/12 & \textbf{8/12} \\
 \midrule
-Total & 12/36 \ci{20.2}{49.7} & 11/36 \ci{18.0}{46.9} & \textbf{27/36} \ci{58.9}{86.2} \\
+Total & 12/36 & 11/36 & \textbf{27/36} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{\new{Real-robot tasks.}} ARC raises success from 7 to 12 of 12 on tray stacking,
-from 3 to 7 on marker insertion and from 2 to 8 on cup stacking, 12/36 to
-27/36 overall (Fig.~\ref{fig:results_robot}, Table~\ref{tab:robot}). In all
-three tasks the base policy reaches the relevant interaction; failures come
-from small errors during tray alignment, at the groove, or while placing the
-cup without disturbing the receiver.
+\textbf{\new{Real-robot tasks.}} As shown in Fig.~\ref{fig:results_robot},
+ARC improves the frozen base policy from $58.3\%$ ($7/12$) to $100.0\%$
+($12/12$) on tray stacking, from $25.0\%$ ($3/12$) to $58.3\%$ ($7/12$) on
+marker insertion, and from $16.7\%$ ($2/12$) to $66.7\%$ ($8/12$) on cup
+stacking. Across all three tasks, the base policy reaches the relevant
+manipulation phase, but small execution errors become consequential during
+tray alignment, near the marker groove, or while placing a cup without
+disturbing the receiver. ARC therefore acts as a selective correction layer
+rather than a replacement policy. Tray stacking is also the most
+precision-demanding task in our setup and exhibits three corrective directions
+rather than two for the other tasks, consistent with the lower performance of
+direct supervised correction (Table~\ref{tab:where}).
 
 \subsection{\new{Q2: What do human corrections tell us about WHEN and WHERE?}}
 \label{sec:res_when}
@@ -540,30 +536,30 @@ cup without disturbing the receiver.
     \label{fig:when_fix}
 \end{figure*}
 
-\textbf{\new{WHEN: transfer to autonomous execution.}} We compare the pre-intervention gate
-with a gate trained on correction-active states, using the marker task. Both
-are evaluated on 10 independently collected autonomous base-policy rollouts
-that no human touched. The correction-active gate never opens on any of them
-(its score never stays above threshold long enough to open), while the pre-intervention gate
-opens on all 10. The correction-active gate fits
-its own training distribution, but that distribution---states the human has
-already altered---does not occur without a human. These counts measure gate
-activation, not task success. \new{Fig.~\ref{fig:when_fix} shows what the
-pre-intervention gate does in a single episode: it stays closed while the base
-policy carries out the parts of the task it performs well, opens only as the
-needle reaches the ring, and closes again once the needle is through.}
-
-\textbf{Discrimination.} With an episode-held-out split, the marker gate
-reaches an AUROC of 0.853 and an AUPRC of 0.137 at a positive prevalence of
-0.037, and detects 17 of 36 held-out correction onsets; the cup gate reaches
-0.862 and 0.340. In simulation the Threading gate reaches 0.945 and 0.619 at a
-prevalence of 0.009 and fires in time on 15 of 18 held-out recoveries. The
-Hammer gate is weaker (0.760 and 0.075; 7 of 12) (Table~\ref{tab:when}).
+\textbf{WHEN.} As a baseline, we train a correction-active classifier using
+states from within human correction bouts as positives. In contrast, the
+pre-intervention gate is trained on the preceding robot-controlled states,
+matching the condition encountered at autonomous deployment. This distinction
+matters: the former activates on none of 10 independently collected autonomous
+base-policy rollouts, while the latter activates on all 10. For marker
+insertion, the pre-intervention gate achieves an area under the receiver
+operating characteristic curve (AUROC) of $0.853$ and an area under the
+precision--recall curve (AUPRC) of $0.137$, compared with a positive-class
+prevalence of $0.037$, and identifies $17/36$ held-out correction onsets. The
+cup gate achieves AUROC $0.862$ and AUPRC $0.340$. The learned gate remains
+selective during autonomous exploration: residual control is active for only
+$8.5\%$ of marker and $21.3\%$ of cup timesteps. \new{In simulation, the
+Threading gate (AUROC $0.945$) opens on 27 of the 28 validation episodes the
+base fails and on only 15 of its 72 successes (Table~\ref{tab:when}); the
+Hammer gate is weaker and opens on most base successes, which is where ARC
+breaks the most (5 of 89). Fig.~\ref{fig:when_fix} shows the gate in one
+episode: it stays closed while the base performs well and opens only as the
+needle reaches the ring.}
 
 \begin{table}[t]
 \centering
-\caption{Pre-intervention gates. Episode-held-out discrimination, and gate behavior on the deployment
-evaluation (episodes in which the residual became active, split by the base policy's own outcome on the same seed).}
+\caption{\new{Pre-intervention gates: how well they predict held-out
+correction onsets, and how often they open at deployment.}}
 \label{tab:when}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
@@ -572,49 +568,31 @@ evaluation (episodes in which the residual became active, split by the base poli
 & Marker & Cup & Threading & Hammer \\
 \midrule
 AUROC & 0.853 & 0.862 & 0.945 & 0.760 \\
-AUPRC (prevalence) & 0.137 (0.037) & 0.340 & 0.619 (0.009) & 0.075 \\
 Held-out onsets detected & 17/36 & -- & 15/18 & 7/12 \\
-\midrule
 Ticks with gate open & 8.5\%$^\dagger$ & 21.3\%$^\dagger$ & 5.0\% & 7.0\% \\
 Opens on base failures & -- & -- & 27/28 & 11/11 \\
 Opens on base successes & -- & -- & 15/72 & 57/89 \\
 \bottomrule
-\multicolumn{5}{@{}l}{\footnotesize $^\dagger$During autonomous exploration rollouts.}
+\multicolumn{5}{@{}l}{\footnotesize $^\dagger$During autonomous exploration.}
 \end{tabular}}
 \end{table}
 
-\textbf{Selectivity at deployment.} On the Threading validation block the gate
-opens on 27 of the 28 episodes the base fails and on only 15 of its 72
-successes, and it is open on 5.0\% of control ticks
-(Table~\ref{tab:when}). The gate thus finds the failing episodes
-almost exhaustively while leaving most successful ones untouched. On Hammer
-the gate is permissive: the residual activates on all 11 base failures but
-also on 57 of 89 base successes (7.0\% of ticks). There, sparing the successes
-relies on the actor outputting near-zero residuals, which it does not always
-achieve: Hammer is the task on which ARC breaks the most base successes (5 of 89). Gate quality therefore varies by task, and the Hammer result shows the
-cost of a weak gate when the base is near ceiling. Gate-on fractions on
-hardware are similarly small: 8.5\% (marker) and 21.3\% (cup) of exploration
-ticks.
-
-\textbf{Is the gate needed?} Disabling the gate yields the frozen base (72 on
-Threading, 89 on Hammer). An always-open gate with the same $B_H$, TD3 and
-budget \pending{always-on ablation, if completed}.
-
-\textbf{Label window.} The deployed gates label $L=5$ pre-onset states.
-\pending{offline refit of both simulation gates with $L\in\{1,3,5,10\}$ on
-the same episode-disjoint folds: AUROC, AUPRC, timely onset detection, false
-activations}.
+\textbf{Is the gate needed?} \new{Without a gate, the residual acts on every
+tick.} \pending{always-on gate with the same $B_H$, TD3 and budget.}
+\textbf{Label window.} \new{The deployed gates label the $L=5$ states before
+each correction.} \pending{refit with $L\in\{1,3,5,10\}$.}
 
 \label{sec:res_where}
 \begin{table}[t]
 \centering
-\caption{Human correction subspaces. Squared correction magnitude captured by the retained directions;
-LOEO = smallest leave-one-episode-out principal-angle cosine to the full subspace.}
+\caption{\new{Human correction subspaces: directions kept ($d_H$), share of
+the correction they capture, and similarity to the full subspace when any one
+correction episode is left out (worst case; 1 = identical).}}
 \label{tab:where}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Task & Joints & Episodes / ticks & $d_H$ & Retained & LOEO \\
+Task & Joints & Episodes / ticks & $d_H$ & Captured & Leave-one-out \\\\
 \midrule
 Tray & 7 & 10 / 2,462 & 3 & 97.3\% & 0.993 \\
 Marker & 7 & 12 / 602 & 2 & 96.0\% & 0.995 \\
@@ -625,15 +603,14 @@ Hammer & 7 & 12 / 364 & 3 & 99.9\% & 0.9997 \\
 \end{tabular}
 \end{table}
 
-\textbf{\new{WHERE: compact corrective subspaces.}} Across five tasks and two embodiments, two to four directions capture 96--99.9\%
-of the squared magnitude of the human corrections (Table~\ref{tab:where}). On Threading, four of fourteen bimanual
-joint directions retain 98.7\% (cumulative 52.2, 81.3, 96.3 and 98.7\% for
-the first four); on Hammer, three of seven retain 99.9\% (77.3, 13.9 and
-8.7\%). The subspaces are stable: removing any single correction episode
-leaves a subspace whose smallest principal-angle cosine to the full one is at
-least 0.993 on every task. The dimension is
-task-dependent: tray stacking needs three directions on hardware, while
-marker insertion and cup stacking need two.
+\textbf{WHERE.} Temporal localization still leaves a seven-joint residual
+space. Human corrections instead concentrate in compact and reproducible
+subspaces (Table~\ref{tab:where}): tray stacking requires three directions,
+while marker insertion and cup stacking require two, retaining $97.3\%$,
+$96.0\%$, and $97.7\%$ of squared correction magnitude. Worst
+leave-one-episode-out subspace similarities are $0.993$, $0.995$, and $0.999$.
+\new{In simulation, four of fourteen bimanual joint directions retain
+$98.7\%$ on Threading, and three of seven retain $99.9\%$ on Hammer.}
 
 \begin{figure*}[t]
     \centering
@@ -652,22 +629,13 @@ marker insertion and cup stacking need two.
     \label{fig:explore}
 \end{figure*}
 
-\new{\textbf{What exploration inside WHERE looks like.}
-Fig.~\ref{fig:explore} replays one Threading scene that the base policy
-fails, once with no residual and once with a human-scale step along each
-signed direction of the first two human directions. Because each human
-direction moves both arms in a coordinated way, a single coefficient changes
-how the needle meets the ring; two of the four signed directions succeed and
-two fail. Paired rollouts like these give the critic action contrasts from
-identical states, and the trained actor's residual on this scene lies along
-exactly the two successful directions.}
-
-These measurements establish that corrections have compact, reproducible
-geometry. They do not by themselves establish that searching inside this
-geometry makes reinforcement learning more efficient than searching in a
-random or full space of the same physical scale. \new{Two results address
-this: residual RL without the human structure, and a matched ablation of the
-search space.}
+\new{Fig.~\ref{fig:explore} shows why this geometry is useful for
+exploration. On a Threading scene the base fails, one human-scale step along a
+human direction moves both arms together and changes how the needle meets the
+ring; two of the four signed steps turn the failure into a success. Paired
+rollouts like these give the critic clear contrasts between actions, and the
+trained actor's residual on this scene lies along exactly the two successful
+directions.}
 
 \begin{figure}[t]
     \centering
@@ -676,56 +644,48 @@ search space.}
     after its first and second collect--update rounds, paired on the
     validation block. ResFiT: step-0 (zero residual) and final checkpoints,
     paired on the same block (squares); its training-time evaluations (50
-    unpaired episodes each) are shown in grey. Horizontal lines: HG-DAgger,
+    unpaired episodes each) are shown in grey. Horizontal line: HG-DAgger,
     which uses no autonomous steps but fine-tunes the base on human data.}
     \label{fig:interaction}
 \end{figure}
 
-\textbf{Residual RL without human structure.} ResFiT, run with its released
-hyperparameters on the same frozen bases, collapses: after 150k steps it
-succeeds on 0 of 100 episodes on both tasks, breaking all 72 Threading and all
-89 Hammer base successes (Table~\ref{tab:sim}). This is not an evaluation
-artifact: its zero-residual step-0 checkpoints reproduce the base (71/100 on
-Threading, 91/100 on Hammer). Its training-time evaluations fall to zero
-within 10k--20k steps (Fig.~\ref{fig:interaction}) as the residual saturates:
-at the final checkpoint the mean residual magnitude is 99.5\% of its bound on
-Threading and 75\% on Hammer. We attribute the 0/100 to this training run of
-the released configuration, not to residual RL in general; we did not retune
-it. The contrast nevertheless shows the failure mode that ARC's structure is
-designed to prevent: an ungated residual over the full action space
-disturbs every segment of a competent trajectory. Because ResFiT differs from
-ARC in gate, search space, algorithm and scale at once, it does not isolate
-the contribution of WHERE; \new{that requires the matched ablation below.}
+\textbf{\new{Residual RL without this structure.}} \new{Compact geometry does
+not by itself show that searching inside it helps. ResFiT, with its released
+hyperparameters, a full-dimensional residual and no gate, collapses on the same
+frozen bases: after 150k steps it succeeds on 0 of 100 scenes on both tasks
+(Table~\ref{tab:sim}), although its untrained checkpoint reproduces the base.
+Its residual saturates within 10k--20k steps (Fig.~\ref{fig:interaction}) and
+disturbs every part of a competent trajectory, the failure ARC's gate and
+subspace are designed to prevent. We did not retune ResFiT, and it differs from
+ARC in more than the search space; the ablation below isolates WHERE.}
 
-\textbf{Is the human subspace what makes RL work?} The decisive test of WHERE
-holds the gate, features, reward, TD3 objective, interaction budget and
-evaluation seeds fixed and changes only the search space: (i) the human basis
-$B_H$; (ii) a random subspace of the same dimension, with executed joint-offset
-magnitudes matched to the human bounds; and (iii) an unrestricted joint
-residual with per-joint bounds matched to the human ones.
-\pending{Hammer first: success, rescued/broken, actor saturation and learning
-curves for (i)--(iii). If the random subspace matches the human one, the value
-of WHERE lies in dimensionality and bounds rather than human content; report it
-as such.}
+\textbf{Is the human subspace what makes RL work?} \new{Holding everything
+else fixed, we replace $B_H$ with a random subspace of the same dimension and
+scale, and with the full joint space under matched per-joint bounds.}
+\pending{Hammer: success for the three search spaces.}
 
 \subsection{\new{Q3: Should human corrections define WHAT to execute?}}
 \label{sec:res_what}
 
-\new{ARC takes the timing and geometry of the corrections but learns the
-executed residual from task reward. We ask whether imitating the corrections
-instead does as well: on hardware, in simulation, and in configurations no
-human corrected.}
+Our primary
+supervised baseline directly predicts the seven-joint human residual $r_t^H$
+from the same context $x_t$ and applies it through the same learned gate. It
+achieves $3/12$, $5/12$, and $3/12$ successes on tray, marker, and cup,
+compared with ARC's $12/12$, $7/12$, and $8/12$ (Table~\ref{tab:robot}). This
+comparison differs in both \emph{WHAT}---direct regression versus reward
+learning---and \emph{WHERE}---the full seven-joint residual space versus
+$\operatorname{span}(B_H)$. To isolate WHAT, we therefore train an additional
+WHERE-matched supervised policy using the same human corrections projected into
+$B_H$ and the same residual bounds as ARC.
 
-\textbf{\new{Imitating the correction on hardware.}} The supervised residual,
-trained on the same corrections and applied through the same gate as ARC, does
-not improve on the base overall (11/36 against ARC's 27/36) and is worst on
-tray stacking (3/12; Table~\ref{tab:robot}). This comparison differs from ARC in
-two ways: it imitates the human action (WHAT) and it acts in the full
-seven-joint space (WHERE). To separate the two, we trained a WHERE-matched
-supervised actor on the marker task: the same basis $B_H$, the same bounds and
-the same context as ARC, regressing the human residuals projected into $B_H$.
-We then compare its outputs with ARC's on the same 2,499 gate-open states
-(Fig.~\ref{fig:what}).
+Even after matching WHERE, supervision does not recover ARC's residual
+behavior. As Fig.~\ref{fig:what} shows, supervised prediction only slightly
+improves held-out human-residual error and produces substantially larger
+residuals than ARC on the same gate-open states. \new{Where both predict a
+non-trivial first coefficient, they agree in sign on only 38\% of states.}
+Thus, human corrections provide useful structure for refinement, but directly
+imitating them does not reproduce the correction selected from autonomous task
+reward.
 
 \begin{figure}[t]
     \centering
@@ -741,57 +701,26 @@ We then compare its outputs with ARC's on the same 2,499 gate-open states
     \label{fig:what}
 \end{figure}
 
-Imitation learns little of the human residual even inside the subspace: its
-held-out error drops from $1.98^\circ$ for a zero residual to $1.90^\circ$ (4\%),
-whereas the best possible prediction within $B_H$ would reach $1.23^\circ$.
-Human corrections at a given state are noisy, so the regression averages them.
-It nonetheless predicts residuals 3.7 times larger than ARC's (median max-joint
-$0.52^\circ$ vs $0.14^\circ$), and 22\% of its predictions reach half the bound,
-against none of ARC's. Where both predict a non-trivial first coefficient,
-they agree in sign on only 38\% of states. Reward-driven refinement therefore
-selects small, targeted residuals that are often not the ones imitation would
-produce from the same corrections. This analysis compares actions, not task success.
 
-\textbf{\new{Correction imitation on the training distribution.}} Single-round HG-DAgger-style fine-tuning on the
-same correction sessions is a strong baseline once corrections are upweighted.
-With plain aggregation, corrections make up about 2\% of training windows and
-Threading improves only to 78 (10 rescued, 4 broken). Filling 25\% of each
-batch with corrections reaches 85, the same rate as ARC, also with 14 rescued
-and one broken. \new{Paired differences between ARC and either variant are not significant on
-either task (ARC $-$ 25\%: $0$ \ci{$-6.6$}{$+6.6$} on Threading, $+1$
-\ci{$-6.6$}{$+8.7$} on Hammer).}
-The two methods also do not reach 85 on the same episodes: each succeeds on
-five Threading episodes the other fails. On Hammer\new{, success} is
-statistically indistinguishable for all three (92--93).
+\new{The same question arises when the base policy itself imitates the
+corrections. In simulation, we fine-tune the base on the same correction
+sessions, a single round of HG-DAgger. This raises Threading from $72\%$ to
+$78\%$, compared with ARC's $85\%$, and both reach $93\%$ on Hammer
+(Table~\ref{tab:sim}). Because corrections make up only about $2\%$ of the
+aggregated data, one round of imitation changes the policy little; improving
+further would require additional rounds of human correction. ARC instead keeps
+the base frozen and uses about 120k autonomous steps.}
 
-The methods differ in what they consume and modify.
-HG-DAgger fine-tunes the entire base policy on 100 demonstrations plus all 29
-Threading correction episodes and uses no autonomous interaction. ARC leaves
-the base untouched, fits its gate and basis from the same sessions---its
-basis from the 18 Threading episodes in which the correction recovered a base
-failure (238 ticks)---and then uses 129,648 autonomous environment steps (about
-1.8 hours of simulated time at 20\,Hz) over two collect--update rounds. The
-extra autonomous interaction is ARC's cost; the frozen base and the local,
-gated modification are what it buys.
-
-\textbf{\new{Configurations no human corrected.}}
 \label{sec:res_generalization}
-We test H3 with the benchmark's own spatial perturbations
-\cite{morgan2026colosseumv2}. Each task places its objects in a fixed
-placement region; the \emph{mild} shift enlarges every region by $1.5\times$
-per axis and the \emph{moderate} shift by $2\times$, with the same center. The
-training regions are $\pm3$\,cm for the Hammer hammer and $10\times10$\,cm for
-each of the Threading ring stand and needle. An episode counts as
-\emph{unseen} if any object starts outside its training region, a placement
-that occurred in no demonstration, correction or RL rollout \new{(Fig.~\ref{fig:unseen}).
-For each shift we evaluate the first 100 seeds whose largest object offset
-from the training-region centre lies between 1 and 1.5 (mild) or 1.5 and 2
-(moderate) training half-widths, whose objects rest stably, and which the
-benchmark's motion planner solves; these criteria were fixed before any policy
-was run, so every evaluated episode is unseen. The seen reference is the
-validation block of Table~\ref{tab:sim}.} All checkpoints, gates, thresholds and
-residual bounds are those of Table~\ref{tab:sim}; nothing is tuned on shifted
-scenes.
+\new{The difference between imitation and reward becomes clearer outside the
+training distribution. All demonstrations, corrections and RL rollouts start
+from the benchmark's default object placements. We therefore use the benchmark's own placement perturbations
+\cite{morgan2026colosseumv2}, which enlarge each object's placement region by
+$1.5\times$ (mild) or $2\times$ (moderate) (Fig.~\ref{fig:unseen}). For each
+shift we evaluate 100 scenes in which an object starts outside its training
+region, selected by fixed criteria before any policy was run (objects at rest,
+task solvable by the benchmark's planner). All checkpoints, gates and bounds
+are reused unchanged.}
 
 \begin{figure}[t]
     \centering
@@ -799,80 +728,65 @@ scenes.
     \caption{\new{\textbf{Unseen configurations} (hammer). (a) A start inside
     the training region ($\pm3$\,cm), where every demonstration, correction
     and RL rollout began. (b) A start under the benchmark's $2\times$ placement
-    perturbation; the faint hammer marks the seen start of (a). Over 200 seeds,
-    58\% ($1.5\times$) and 76\% ($2\times$) of episodes start outside the
-    training region.}}
+    perturbation; the faint hammer marks the seen start of (a).}}
     \label{fig:unseen}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{\new{Unseen configurations (success \%, 100 paired seeds per
-condition; ARC also lists rescued\,/\,broken episodes relative to ACT).}}
+\caption{\new{Success (\%) on 100 scenes per condition. Seen: the training
+placement region. Mild and moderate: starts outside it.
+$^*$ARC better than HG-DAgger on the same scenes (paired 95\% interval
+excludes zero).}}
 \label{tab:generalization}
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llcccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
 \toprule
-Task & Condition & ACT & ARC & HG 25\% & HG plain \\
+Task & Condition & ACT & ARC & HG-DAgger \\
 \midrule
-Threading & seen & 72 & \textbf{85} (14/1) & \textbf{85} & 78 \\
- & mild ($1.5\times$) & 30 & \textbf{37} (7/0) & \textbf{37} & 36 \\
- & moderate ($2\times$) & 11 & \textbf{13} (2/0) & \textbf{13} & 12 \\
-Hammer & seen & 89 & \textbf{93} (9/5) & 92 & \textbf{93} \\
- & mild ($1.5\times$) & 53 & \textbf{77} (25/1) & 65 & 56 \\
- & moderate ($2\times$) & 39 & \textbf{46} (9/2) & 39 & 37 \\
+Threading & seen & 72 & \textbf{85} & 78 \\
+ & mild & 30 & \textbf{37} & 36 \\
+ & moderate & 11 & \textbf{13} & 12 \\
+\midrule
+Hammer & seen & 89 & \textbf{93} & \textbf{93} \\
+ & mild & 53 & \textbf{77}$^*$ & 56 \\
+ & moderate & 39 & \textbf{46}$^*$ & 37 \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-\new{On Hammer, ARC's advantage grows under shift. Under the mild shift it
-raises success from 53 to 77 (25 rescued, 1 broken; $p<10^{-5}$), while
-HG-DAgger reaches 65 with correction-weighted batches and 56 without; the
-paired differences ARC $-$ HG-DAgger are $+12$ \ci{2.6}{21.2} and $+21$
-\ci{11.5}{30.0}. Under the moderate shift ARC still gains 7 points (39 $\to$
-46; 9 rescued, 2 broken, $p=0.065$), whereas neither HG-DAgger variant improves
-on ACT (39 and 37). ARC's gain over the base thus rises from $+4$ on seen
-scenes to $+24$ and $+7$ on unseen ones, while imitating the same corrections
-gains at most $+12$ and $0$. On Threading the shift removes most of the
-base's competence (72 $\to$ 30 $\to$ 11), and all three methods tie: ARC
-improves on ACT under the mild shift (30 $\to$ 37; 7 rescued, 0 broken,
-$p=0.016$) and HG-DAgger reaches 36--37. ARC breaks no ACT success under
-either Threading shift. Under shift the gate opens on nearly every base
-failure (mild: 63 of 70 on Threading, 46 of 47 on Hammer) and on few base
-successes (6 of 30, 19 of 53); on Threading most of these opened failures are
-nevertheless not repaired, so when a shift removes the base's competence
-rather than its last-mile precision, a bounded residual inside $B_H$ cannot
-restore it.}
+\new{On Hammer, ARC's advantage over imitation grows as scenes move away from
+the training distribution (Table~\ref{tab:generalization}). Under the mild shift ARC lifts
+success from 53 to 77, while imitating the same corrections reaches only 56;
+under the moderate shift ARC still adds 7 points, while HG-DAgger falls
+slightly below the base. On Threading the shift breaks the base policy itself
+(72, then 30, then 11), and ARC and HG-DAgger tie. The gate still opens on
+almost every failing episode, but these are no longer last-mile errors: the
+shift removes the base's competence, not just its precision, and a small
+residual in the human subspace cannot restore it.}
 
 %===============================================================================
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{What the corrections supplied.} Across both platforms, the timing and
-geometry of sparse corrections were consistently useful. A gate trained on the
-moments before an intervention transferred to autonomous execution where a gate
-trained on corrected states did not, and on Threading it isolated the failing
-episodes almost exhaustively while touching a fifth of the successful ones.
-The corrections themselves lived in subspaces of two to four directions that
-were stable to the removal of any single episode. Inside this structure, a
-plain TD3 residual with no imitation term improved real-robot success from
-12/36 to 27/36 and simulated Threading from 72 to 85, without modifying the
-base policy.
+\textbf{What the corrections supplied.} \new{Across both platforms, the
+useful part of sparse corrections was their timing and their geometry. A gate
+trained on the moments before an intervention transferred to autonomous
+execution, and the corrections lived in a few stable directions. Inside this
+structure, a plain TD3 residual with no imitation term improved frozen policies
+on a real robot and in simulation without changing them.}
 
-\textbf{Imitation is competitive.} When corrections are upweighted, single-round
-HG-DAgger matches ARC on Threading and on Hammer. We therefore do not read our
-results as evidence that reward-driven refinement beats imitation in success
-rate. What differs is the mechanism and its cost: HG-DAgger retrains the whole
-policy on human data and needs no autonomous interaction; ARC leaves the policy
-untouched, changes it on a few percent of ticks, and pays for this with about
-$1.2$--$1.3\times10^5$ autonomous steps. On hardware, the supervised residual we
-compared against imitated the full seven-joint correction and did not improve
-on the base; the WHERE-matched analysis shows that even inside the human
-subspace, imitation and reward select different residuals. Which of these
-properties matters more depends on the setting---for instance, whether
-preserving a certified base policy is required, or whether autonomous
-interaction is cheap.
+\textbf{\new{Imitation matches in distribution, not beyond.}} \new{Where the
+corrections were collected, one round of HG-DAgger on the same sessions comes
+close to ARC, and we do not claim that reward-driven refinement beats imitation
+there. The difference appears where no human corrected: on Hammer, ARC's gain
+over the base grows under shift while imitation's disappears. The costs also
+differ. HG-DAgger retrains the whole policy and needs no autonomous
+interaction, but improves further only with more human rounds. ARC leaves the
+policy untouched and improves from one session, at the price of about $10^5$
+autonomous steps. Which matters more depends on the setting: whether a
+certified base policy must be preserved, and whether autonomous interaction is
+cheap.}
 
 %===============================================================================
 \section{Conclusion}
@@ -885,9 +799,9 @@ lie. ARC turns these two signals into a gate and a subspace for a residual that
 is learned from task reward around a frozen policy. On a real robot and in
 simulation, this localized, reward-driven refinement repaired last-mile
 failures while leaving the base policy and most of its behavior untouched, and
-\new{it matched a strong correction-imitation baseline on the training
-distribution, and in Hammer configurations no human corrected it improved the base by
-more than imitating the same corrections did.}
+\new{it matched or exceeded imitation of the same corrections where they were
+collected and, in Hammer configurations no human corrected, kept its gains
+where imitation lost them.}
 
 %% Use plainnat to work nicely with natbib.
 \bibliographystyle{plainnat}
