@@ -86,12 +86,12 @@ closed-loop manipulation behaviors from a modest number of demonstrations
 A common failure pattern of such policies is not that they misunderstand the
 task. They reach the right interaction and then miss it by a few millimeters:
 a tray lands slightly misaligned, a marker tip grazes the groove edge, a needle
-passes beside the ring. Success hinges on a short, precision-critical segment
-of an otherwise competent trajectory \cite{ankile2025resip}. \new{As pretrained
+passes beside the ring. Success often hinges on a short, precision-critical segment
+of the full trajectory \cite{ankile2025resip}. \new{As pretrained
 policies become stronger, the remaining failures increasingly have this
 \emph{last-mile} character.}
 
-Fixing a last-mile failure should not require relearning the task. Collecting
+A typical approach to fix this last-mile failure is to finetune the policy using additional demonstrations. Fixing a last-mile failure should not require relearning the task. Collecting
 more demonstrations or fine-tuning the whole policy can repair the failing
 segment, but it also changes behavior everywhere else, including on the
 episodes the policy already solved. Residual learning keeps the base policy
@@ -104,10 +104,9 @@ perturbations are harmful. In our experiments, a released residual-RL method
 with no such structure drives its residual to the bound and loses every episode
 its base policy solved (Sec.~\ref{sec:res_baselines}).
 
-Sparse human corrections are a natural source of this missing structure. We
-let a human watch the policy run and, only when needed, \emph{add} a small
-correction to the policy's own action through a 6-DoF input device. Such
-corrections are usually treated as action labels, either aggregated into the
+Sparse human corrections are a natural source of this missing structure. For example, a human watches the policy being rolled out and, when needed, \emph{adds} a small
+correction to the policy's own action. Today, such
+corrections, through a 6-DoF input device, are usually treated as action labels and either aggregated into the
 policy's training data as in HG-DAgger \cite{kelly2019hgdagger} or used as
 supervision for a steering policy \cite{murray2026flowdagger,lu2026unisteer}.
 But a correction carries more than its action values. Its \emph{onset} marks
@@ -123,7 +122,7 @@ This paper studies how these signals can be separated and used. We introduce
 frozen base policy that decides
 \begin{itemize}
 \item \textbf{WHEN} to act, with a gate trained on the robot-controlled states
-that \emph{precede} human interventions, so that it can fire at autonomous
+that \emph{precede} human interventions, so that it can act during autonomous
 deployment before anything has gone wrong;
 \item \textbf{WHERE} to act, with a low-dimensional basis of coordinated joint
 corrections computed from the human residuals, which bounds autonomous
