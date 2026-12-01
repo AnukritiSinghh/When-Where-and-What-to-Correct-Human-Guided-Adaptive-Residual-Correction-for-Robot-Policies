@@ -59,19 +59,25 @@
 \new{Pretrained visuomotor policies increasingly perform most of a manipulation
 task reliably, yet still fail in a short, precision-critical interaction. Such
 failures are local, but the usual remedies are global: more demonstrations, or
-fine-tuning the whole policy. We observe that sparse human corrections hold the
-structure needed to fix such failures locally. Beyond the action to imitate, the
-moment a human intervenes reveals \emph{when} the policy is about to fail, and
+fine-tuning the whole policy. We argue that sparse human corrections contain
+the information needed to fix such failures locally, but that merely imitating
+the correction action is not sufficient. Instead, the moment a human
+intervenes reveals \emph{when} the policy is about to fail, and
 the direction of the correction reveals \emph{where} in action space the fix
 lies. We introduce Adaptive Residual Correction (ARC), which turns these two
-signals into a gate and a compact corrective subspace. Keeping the base policy
-frozen, ARC then learns \emph{what} to execute through reinforcement learning on
+signals into a learned trigger that decides when a correction is applied and a
+compact subspace of corrective directions. Keeping the base policy frozen, ARC
+then learns \emph{what} to execute through reinforcement learning using the
 task reward, exploring only inside that subspace. The resulting residual acts
-rarely and in only a few directions. Because it is learned from reward rather
-than copied from the human, it continues to improve the policy in
-configurations no human ever corrected. Across precision tasks in simulation and
-on a real robot, ARC turns a few corrections into reliable improvements of a
-frozen policy.}
+selectively and along only a few dimensions of the action space. Because it is
+learned from reward rather than copied from the human, it continues to improve
+the policy in configurations in which the human provided no corrections. On
+three real-robot and two simulated precision tasks, ARC improves frozen
+policies from a single short correction session; in simulation it changes the
+base action on only 5--7\% of control steps and keeps its gains under object
+placements that imitating the same corrections does not handle. Planned
+ablations test whether the human-derived trigger and subspace are what make
+this possible.}
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
@@ -80,13 +86,31 @@ frozen policy.}
 \section{Introduction}
 \label{sec:introduction}
 
-Imitation learning now produces visuomotor policies that perform long,
-closed-loop manipulation behaviors from a modest number of demonstrations
-\cite{zhao2023learningfinegrainedbimanualmanipulation,chi2024diffusionpolicyvisuomotorpolicy}.
-A common failure pattern of such policies is not that they misunderstand the
-task. They reach the right interaction and then miss it by a few millimeters:
-a tray lands slightly misaligned, a marker tip grazes the groove edge, a needle
-passes beside the ring. Success hinges on a short, precision-critical segment
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/fig1_arc_overall_A.pdf}
+    \caption{\textbf{ARC overview.} Top: a frozen ACT policy reaches the
+    precision-critical interaction but fails locally. Bottom: sparse human
+    corrections train a pre-intervention gate $g_t$ (WHEN) and define a
+    low-dimensional corrective basis $B_H$ (WHERE). A residual actor
+    $\pi_\theta$, trained by TD3 on autonomous experience and task reward
+    (WHAT), outputs coefficients in $B_H$; the gated residual is added to the
+    frozen base action. With the gate closed, ARC executes the base action
+    unchanged.}
+    \label{fig:arc_overview}
+\end{figure*}
+
+
+\new{Imitation learning on large datasets has become the dominant paradigm for
+training vision-language-action (VLA) models
+\cite{brohan2023rt2,kim2024openvla,black2024pi0}. Policies derived from these
+models, and task-specific policies trained on a modest number of
+demonstrations
+\cite{zhao2023learningfinegrainedbimanualmanipulation,chi2024diffusionpolicyvisuomotorpolicy},
+perform long, closed-loop manipulation behaviors. When they fail, they often
+complete most of the task and miss only a short step that needs precision,
+such as aligning a tray, inserting a marker into a narrow groove, or passing a
+needle through a ring.} Success hinges on a short, precision-critical segment
 of an otherwise competent trajectory \cite{ankile2025resip}. \new{As pretrained
 policies become stronger, the remaining failures increasingly have this
 \emph{last-mile} character.}
@@ -102,7 +126,10 @@ problems: it can disturb segments the base already performs well, and it must
 discover useful corrections in a high-dimensional joint space where most
 perturbations are harmful. In our experiments, a released residual-RL method
 with no such structure drives its residual to the bound and loses every episode
-its base policy solved (Sec.~\ref{sec:res_baselines}).
+its base policy solved (Sec.~\ref{sec:res_baselines}). \new{Both remedies are
+wasteful for a local failure: fine-tuning retrains every parameter of the
+policy, and unstructured residual RL explores at every step and in every
+direction, to repair a short segment of the trajectory.}
 
 Sparse human corrections are a natural source of this missing structure. We
 let a human watch the policy run and, only when needed, \emph{add} a small
@@ -110,7 +137,12 @@ correction to the policy's own action through a 6-DoF input device. Such
 corrections are usually treated as action labels, either aggregated into the
 policy's training data as in HG-DAgger \cite{kelly2019hgdagger} or used as
 supervision for a steering policy \cite{murray2026flowdagger,lu2026unisteer}.
-But a correction carries more than its action values. Its \emph{onset} marks
+\new{Imitating the correction is neither necessary nor sufficient. A human
+reacts after seeing an error, so a correction that comes a moment late, when
+imitated, adds extraneous motion to the trajectory; and a correction that
+looks right locally can still lead to failure later. We argue that the right
+way to use a correction is not to imitate it but to use the auxiliary
+information it contains.} Its \emph{onset} marks
 the states at which the base trajectory was about to go wrong. Its
 \emph{geometry}---the coordinated multi-joint direction in which the human
 pushed---reveals which corrective directions matter for the task. And the
@@ -118,12 +150,20 @@ action value itself is a fallible target: it is the human's reaction to one
 particular state, chosen under time pressure, and it does not encode whether
 its downstream consequence leads to success \cite{zhao2025silri}.
 
-This paper studies how these signals can be separated and used. We introduce
+\new{Using this information is not straightforward. A correction's onset is
+observed only while a human is watching, yet at deployment the robot must
+recognize the same moments on its own, from states no human has altered. The
+corrective directions must be estimated from a handful of short, noisy
+correction bouts, yet be reliable enough to restrict where the robot explores.
+And once the robot knows when and where to act, it still has to decide how
+much to correct, with no trustworthy label for that value.} This paper
+studies how these signals can be separated and used. We introduce
 \textbf{Adaptive Residual Correction (ARC)}, a lightweight module around a
 frozen base policy that decides
 \begin{itemize}
-\item \textbf{WHEN} to act, with a gate trained on the robot-controlled states
-that \emph{precede} human interventions, so that it can fire at autonomous
+\item \textbf{WHEN} to act, with a \new{gate: a classifier that switches the
+residual on and off (Fig.~\ref{fig:arc_overview}), trained on the
+robot-controlled states that \emph{precede} human corrections,} so that it can fire at autonomous
 deployment before anything has gone wrong;
 \item \textbf{WHERE} to act, with a low-dimensional basis of coordinated joint
 corrections computed from the human residuals, which bounds autonomous
@@ -135,49 +175,38 @@ reward inside that basis, never regressing onto the human action.
 Outside the gate ARC returns the base action exactly; the base policy's
 weights and its demonstrations are never touched.
 
-We evaluate three hypotheses. \textbf{H1 (localization):} a gate trained on
-pre-intervention states transfers to autonomous rollouts and opens selectively
-on the episodes the base would fail, whereas a gate trained on
-correction-active states does not. \textbf{H2 (geometry):} sparse corrections
-span compact, reproducible subspaces of the joint residual space, giving a
-meaningful search space for reward-driven refinement. \textbf{H3
-(reuse under shift):} a residual confined to human-derived corrective
-directions around a frozen base continues to help in unseen configurations of
-the same task.
+\new{Each component rests on a hypothesis about what corrections reveal, and a
+fourth concerns what ARC's design buys. \textbf{H1 (WHEN):} without a human
+present, a gate trained on the states just before a correction opens on most
+episodes the base policy would fail and stays closed on most it would solve.
+\textbf{H2 (WHERE):} corrections occupy a few stable dimensions of the action
+space, and restricting reinforcement learning to them is what makes it
+effective. \textbf{H3 (WHAT):} a residual learned from reward inside this
+structure improves the base policy at least as much as imitating the same
+corrections. \textbf{H4 (generalization):} because the residual is learned
+from reward around a frozen base, it keeps improving the policy under object
+placements where no corrections were collected.
 
-Our contributions are:
+Our contributions are the experiments that test these hypotheses, on three
+real-robot and two simulated precision tasks (Sec.~\ref{sec:results}):
 \begin{enumerate}
-\item A decomposition of sparse residual corrections into a pre-intervention
-timing signal (WHEN), a corrective geometry (WHERE), and an action value that
-ARC deliberately does \emph{not} imitate, replacing it with reward-driven
-refinement (WHAT).
-\item ARC, a gated, basis-constrained residual trained with plain TD3 around a
-frozen policy, \new{which improves frozen policies on real-robot and simulated
-precision tasks and keeps improving them in configurations no human corrected.}
-\item A comparison against the two natural alternatives---correction
-imitation (single-round \new{HG-DAgger}) and residual
-RL without human structure (ResFiT)---that reports success together with the
-human data and autonomous interaction each method consumes, \new{and shows
-that imitation's gains stay where the corrections were collected while ARC's
-extend to configurations no human corrected.}
-\item Analyses of what the corrections encode: gate transfer and selectivity,
-the dimensionality and stability of correction subspaces across five tasks and
-two embodiments, and how reward-chosen residuals differ from imitated ones even
-inside the same subspace.
+\item For H1, a comparison of gates trained before and during corrections on
+autonomous rollouts with no human present, measured by how often each opens on
+episodes the base fails and on episodes it solves. Ablations with an always-open
+gate and different label windows are planned.
+\item For H2, the dimensionality and leave-one-episode-out stability of
+correction subspaces across five tasks and two embodiments, and a comparison
+with residual RL that has no such structure. A matched comparison against
+random and full-dimensional search spaces is planned.
+\item For H3, comparisons with imitating the same corrections: a supervised
+residual on the real robot, the same imitation restricted to ARC's subspace,
+and single-round HG-DAgger in simulation, each reported with the human
+correction, autonomous interaction and share of base actions it changes.
+\item For H4, an evaluation under the benchmark's object-placement
+perturbations, on unseen scenes selected before any policy was run.
 \end{enumerate}
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.85\textwidth]{figures/fig1_arc_overall_A.pdf}
-    \caption{\textbf{ARC overview.} Top: a frozen ACT policy reaches the
-    precision-critical interaction but fails locally. Bottom: sparse human
-    corrections train a pre-intervention gate $g_t$ (WHEN) and define a
-    low-dimensional corrective basis $B_H$ (WHERE). A residual actor
-    $\pi_\theta$, trained by TD3 on autonomous experience and task reward
-    (WHAT), outputs coefficients in $B_H$; the gated residual is added to the
-    frozen base action. With the gate closed, ARC executes the base action
-    unchanged.}
-    \label{fig:arc_overview}
-\end{figure*}
+Preliminary results support H3, H4 and the first part of H2; H1 holds on the
+bimanual task, while the gate is less selective on the single-arm one.}
 
 %===============================================================================
 \section{Related Work}
@@ -249,7 +278,8 @@ neither update $\pi_B$ nor revisit its demonstrations.
 \textbf{Corrections.} During otherwise autonomous rollouts of $\pi_B$, a human
 can intervene through a 6-DoF input device (a SpaceMouse on hardware, a virtual
 6-DoF panel in simulation). An intervention \emph{adds} a bounded offset to the
-running base action instead of taking over control; the executed action is
+running base action instead of taking over control\new{; we call such an
+additive intervention a \emph{correction}, and use this term throughout}: the executed action is
 $a_t^H$ and the human residual is $r_t^H=a_t^H-a_t^B$. Residuals are joint-target
 offsets, not accumulated velocity commands. A \emph{correction bout} is a
 maximal run of ticks with nonzero human input, beginning at onset $t_0$. We
@@ -452,19 +482,23 @@ zero.}
 
 \begin{table}[t]
 \centering
-\caption{\new{Simulation success (\%) on the same 100 validation scenes per
-task, with what each method changes and the autonomous interaction it uses.}}
+\caption{\new{Simulation results on the same 100 validation scenes per task
+(Threading / Hammer). Human correction: corrected robot motion in the
+correction sessions. Actions changed: share of control ticks on which the
+executed action differs from the frozen base.}}
 \label{tab:sim}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Method & Threading & Hammer & Base policy & Autonomous steps \\
+& \multicolumn{2}{c}{Success (\%)} & Human & Actions & Autonomous \\
+\cmidrule(lr){2-3}
+Method & Threading & Hammer & correction & changed & steps \\
 \midrule
-Frozen ACT & 72 & 89 & -- & -- \\
-ResFiT & 0 & 0 & frozen & 150k \\
-HG-DAgger & 78 & \textbf{93} & fine-tuned & 0 \\
-ARC (ours) & \textbf{85} & \textbf{93} & frozen & 119k--130k \\
+Frozen ACT & 72 & 89 & -- & 0\% & -- \\
+ResFiT & 0 & 0 & -- & 100\% & 150k \\
+HG-DAgger & 78 & \textbf{93} & 16\,s / 18\,s & 100\% & 0 \\
+ARC (ours) & \textbf{85} & \textbf{93} & 16\,s / 18\,s & \textbf{5\% / 7\%} & 130k / 119k \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -472,8 +506,12 @@ ARC (ours) & \textbf{85} & \textbf{93} & frozen & 119k--130k \\
 \textbf{\new{Simulated tasks.}} \new{On Threading, ARC raises the released
 ACT-CLIP policy from 72 to 85 of 100 scenes without changing its weights: it
 repairs 14 scenes the base fails and loses one it solved
-(Fig.~\ref{fig:results_sim}, Table~\ref{tab:sim}). On Hammer the base already
-succeeds on 89 scenes, and ARC's 93 is within noise of it.}
+(Fig.~\ref{fig:results_sim}, Table~\ref{tab:sim}). The human signal behind
+this gain is small: the whole correction session amounts to 329 corrected
+control steps, about 16\,s of robot motion. ARC also leaves most of the base's
+behavior untouched, changing the executed action on only 5\% of control
+ticks; fine-tuning and ungated residual RL change it on every tick. On Hammer
+the base already succeeds on 89 scenes, and ARC's 93 is within noise of it.}
 
 \begin{figure}[t]
     \centering
@@ -759,7 +797,9 @@ Hammer & seen & 89 & \textbf{93} & \textbf{93} \\
 the training distribution (Table~\ref{tab:generalization}). Under the mild shift ARC lifts
 success from 53 to 77, while imitating the same corrections reaches only 56;
 under the moderate shift ARC still adds 7 points, while HG-DAgger falls
-slightly below the base. On Threading the shift breaks the base policy itself
+slightly below the base. ARC's gains also come at little cost to what the base
+already did: under the two shifts it breaks 1 and 2 scenes the base solved,
+while HG-DAgger breaks 7 and 4. On Threading the shift breaks the base policy itself
 (72, then 30, then 11), and ARC and HG-DAgger tie. The gate still opens on
 almost every failing episode, but these are no longer last-mile errors: the
 shift removes the base's competence, not just its precision, and a small
