@@ -86,127 +86,134 @@ this possible.}
 \section{Introduction}
 \label{sec:introduction}
 
+\new{Imitation learning has enabled visuomotor policies to perform
+increasingly complex manipulation tasks, from task-specific
+policies trained on demonstrations to general-purpose
+vision-language-action (VLA) models
+\cite{zhao2023learningfinegrainedbimanualmanipulation,
+chi2024diffusionpolicyvisuomotorpolicy,
+brohan2023rt2,kim2024openvla,black2024pi0}.
+Yet even capable policies remain vulnerable to small errors
+during precision-critical interactions. A robot may correctly
+approach an object and execute most of a manipulation sequence,
+only to fail during the final alignment, insertion, or placement.
+Such failures are often localized to a short segment of an
+otherwise competent trajectory \cite{ankile2025resip}.
+As pretrained policies become more capable, correcting these
+remaining failures without disturbing successful behavior
+becomes an important problem.
+
+A natural response is to collect more demonstrations or
+fine-tune the policy. While these approaches can improve
+performance, they retrain the whole policy to repair a short
+segment of it, and may modify behaviors that already work.
+Residual learning offers an alternative: keep the base policy
+frozen and learn an additional correction
+\cite{ankile2025resip,yuan2025policydecorator,
+ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}.
+However, learning a residual introduces two questions.
+\emph{When} should the residual modify the base policy, and
+\emph{where} in the action space should learning focus?
+Applying corrections throughout a trajectory risks disturbing
+successful behavior, while unrestricted exploration can waste
+interaction on ineffective or harmful movements; in our
+experiments, a released residual-RL method without such
+structure loses every episode its base policy solved
+(Sec.~\ref{sec:res_baselines}). For localized
+failures, both the timing and the direction of refinement matter.
+
+Sparse human corrections provide a natural source of information
+for answering these questions. During an autonomous rollout, a
+human can intervene when the policy needs assistance by adding
+a small adjustment to its action; we call such an additive
+intervention a \emph{correction}. Existing approaches often use
+these corrections as supervision, either by aggregating them
+into the policy's training data, as in HG-DAgger
+\cite{kelly2019hgdagger}, or by learning a separate steering
+policy \cite{murray2026flowdagger,lu2026unisteer}.
+However, a human correction contains information beyond the
+action itself. The moment a correction begins indicates when the
+base policy requires assistance, while the coordinated movements
+used during correction reveal directions in the action space
+that may be useful for recovery. Moreover, the observed
+corrective action need not be optimal: it is a response to a
+particular encountered state, and its downstream consequences
+may not lead to task success \cite{zhao2025silri}.
+Imitating the correction is therefore neither necessary nor
+sufficient. We argue that corrections should not be imitated,
+but used as structure for autonomous refinement.
+
+We introduce \textbf{Adaptive Residual Correction (ARC)}, a
+lightweight post-training method that uses sparse human
+corrections to structure reward-driven residual learning around
+a frozen base policy (Fig.~\ref{fig:arc_overview}).
+ARC separates three sources of information from the correction
+process. \textbf{WHEN} learns a gate, which decides at each moment of
+autonomous execution whether the residual correction should be
+applied or the base policy should act unchanged. Because no human is
+present at deployment, the gate is trained on the robot's own
+states just before a correction, not on states the human has
+already altered. \textbf{WHERE} uses
+the geometry of human corrective movements to construct a
+compact, task-specific subspace that guides exploration and
+constrains the learned residual. Finally, \textbf{WHAT} uses
+reinforcement learning to determine the corrective action
+within this space from task reward, rather than directly
+imitating the human's action. The original policy remains
+frozen, and whenever the gate is closed ARC executes its
+action unchanged.}
+
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.85\textwidth]{figures/fig1_arc_overall_A.pdf}
-    \caption{\textbf{ARC overview.} Top: a frozen ACT policy reaches the
-    precision-critical interaction but fails locally. Bottom: sparse human
-    corrections train a pre-intervention gate $g_t$ (WHEN) and define a
-    low-dimensional corrective basis $B_H$ (WHERE). A residual actor
-    $\pi_\theta$, trained by TD3 on autonomous experience and task reward
-    (WHAT), outputs coefficients in $B_H$; the gated residual is added to the
-    frozen base action. With the gate closed, ARC executes the base action
-    unchanged.}
+    \includegraphics[width=0.85\textwidth]
+    {figures/fig1_arc_overall_A.pdf}
+    \caption{\new{\textbf{ARC overview.}
+    A frozen policy reaches a precision-critical interaction
+    but may fail locally. Sparse human corrections provide
+    two signals: the states just before a correction identify \emph{when}
+    refinement is needed, while coordinated corrective
+    movements identify \emph{where} in action space to explore.
+    ARC uses these signals to train a gate and construct a
+    low-dimensional corrective subspace. A residual actor
+    learns \emph{what} correction to execute through
+    autonomous interaction and task reward. The base policy
+    remains frozen throughout.}}
     \label{fig:arc_overview}
 \end{figure*}
 
+\new{We investigate three hypotheses about how this structure
+supports policy refinement.
+\textbf{H1 (Localization):} States preceding human
+corrections can identify when a policy needs refinement
+during autonomous execution. We examine this through gate
+prediction, activation on successful and failed base-policy
+trajectories, and the selectivity of residual control.
+\textbf{H2 (Structured exploration):} Human corrective
+movements reveal a compact, task-relevant action space that
+can focus autonomous exploration. We examine the
+dimensionality and stability of this space and compare
+human-guided residual learning with alternative corrective
+action spaces.
+\textbf{H3 (Generalization):} Refinement learned within
+human-derived corrective directions can remain useful in
+unseen configurations of the same task. We evaluate this
+through controlled scene variations, comparing ARC with
+the frozen base policy and correction-based fine-tuning.
 
-\new{Imitation learning on large datasets has become the dominant paradigm for
-training vision-language-action (VLA) models
-\cite{brohan2023rt2,kim2024openvla,black2024pi0}. Policies derived from these
-models, and task-specific policies trained on a modest number of
-demonstrations
-\cite{zhao2023learningfinegrainedbimanualmanipulation,chi2024diffusionpolicyvisuomotorpolicy},
-perform long, closed-loop manipulation behaviors. When they fail, they often
-complete most of the task and miss only a short step that needs precision,
-such as aligning a tray, inserting a marker into a narrow groove, or passing a
-needle through a ring.} Success hinges on a short, precision-critical segment
-of an otherwise competent trajectory \cite{ankile2025resip}. \new{As pretrained
-policies become stronger, the remaining failures increasingly have this
-\emph{last-mile} character.}
-
-Fixing a last-mile failure should not require relearning the task. Collecting
-more demonstrations or fine-tuning the whole policy can repair the failing
-segment, but it also changes behavior everywhere else, including on the
-episodes the policy already solved. Residual learning keeps the base policy
-fixed and learns only an additive correction
-\cite{ankile2025resip,yuan2025policydecorator,ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}.
-Yet a residual that is free to act at every step, in every direction, faces two
-problems: it can disturb segments the base already performs well, and it must
-discover useful corrections in a high-dimensional joint space where most
-perturbations are harmful. In our experiments, a released residual-RL method
-with no such structure drives its residual to the bound and loses every episode
-its base policy solved (Sec.~\ref{sec:res_baselines}). \new{Both remedies are
-wasteful for a local failure: fine-tuning retrains every parameter of the
-policy, and unstructured residual RL explores at every step and in every
-direction, to repair a short segment of the trajectory.}
-
-Sparse human corrections are a natural source of this missing structure. We
-let a human watch the policy run and, only when needed, \emph{add} a small
-correction to the policy's own action through a 6-DoF input device. Such
-corrections are usually treated as action labels, either aggregated into the
-policy's training data as in HG-DAgger \cite{kelly2019hgdagger} or used as
-supervision for a steering policy \cite{murray2026flowdagger,lu2026unisteer}.
-\new{Imitating the correction is neither necessary nor sufficient. A human
-reacts after seeing an error, so a correction that comes a moment late, when
-imitated, adds extraneous motion to the trajectory; and a correction that
-looks right locally can still lead to failure later. We argue that the right
-way to use a correction is not to imitate it but to use the auxiliary
-information it contains.} Its \emph{onset} marks
-the states at which the base trajectory was about to go wrong. Its
-\emph{geometry}---the coordinated multi-joint direction in which the human
-pushed---reveals which corrective directions matter for the task. And the
-action value itself is a fallible target: it is the human's reaction to one
-particular state, chosen under time pressure, and it does not encode whether
-its downstream consequence leads to success \cite{zhao2025silri}.
-
-\new{Using this information is not straightforward. A correction's onset is
-observed only while a human is watching, yet at deployment the robot must
-recognize the same moments on its own, from states no human has altered. The
-corrective directions must be estimated from a handful of short, noisy
-correction bouts, yet be reliable enough to restrict where the robot explores.
-And once the robot knows when and where to act, it still has to decide how
-much to correct, with no trustworthy label for that value.} This paper
-studies how these signals can be separated and used. We introduce
-\textbf{Adaptive Residual Correction (ARC)}, a lightweight module around a
-frozen base policy that decides
-\begin{itemize}
-\item \textbf{WHEN} to act, with a \new{gate: a classifier that switches the
-residual on and off (Fig.~\ref{fig:arc_overview}), trained on the
-robot-controlled states that \emph{precede} human corrections,} so that it can fire at autonomous
-deployment before anything has gone wrong;
-\item \textbf{WHERE} to act, with a low-dimensional basis of coordinated joint
-corrections computed from the human residuals, which bounds autonomous
-exploration and the final residual; and
-\item \textbf{WHAT} to execute, with a small residual actor trained by plain
-TD3 \cite{fujimoto2018addressingfunctionapproximationerror} on autonomous task
-reward inside that basis, never regressing onto the human action.
-\end{itemize}
-Outside the gate ARC returns the base action exactly; the base policy's
-weights and its demonstrations are never touched.
-
-\new{Each component rests on a hypothesis about what corrections reveal, and a
-fourth concerns what ARC's design buys. \textbf{H1 (WHEN):} without a human
-present, a gate trained on the states just before a correction opens on most
-episodes the base policy would fail and stays closed on most it would solve.
-\textbf{H2 (WHERE):} corrections occupy a few stable dimensions of the action
-space, and restricting reinforcement learning to them is what makes it
-effective. \textbf{H3 (WHAT):} a residual learned from reward inside this
-structure improves the base policy at least as much as imitating the same
-corrections. \textbf{H4 (generalization):} because the residual is learned
-from reward around a frozen base, it keeps improving the policy under object
-placements where no corrections were collected.
-
-Our contributions are the experiments that test these hypotheses, on three
-real-robot and two simulated precision tasks (Sec.~\ref{sec:results}):
-\begin{enumerate}
-\item For H1, a comparison of gates trained before and during corrections on
-autonomous rollouts with no human present, measured by how often each opens on
-episodes the base fails and on episodes it solves. Ablations with an always-open
-gate and different label windows are planned.
-\item For H2, the dimensionality and leave-one-episode-out stability of
-correction subspaces across five tasks and two embodiments, and a comparison
-with residual RL that has no such structure. A matched comparison against
-random and full-dimensional search spaces is planned.
-\item For H3, comparisons with imitating the same corrections: a supervised
-residual on the real robot, the same imitation restricted to ARC's subspace,
-and single-round HG-DAgger in simulation, each reported with the human
-correction, autonomous interaction and share of base actions it changes.
-\item For H4, an evaluation under the benchmark's object-placement
-perturbations, on unseen scenes selected before any policy was run.
-\end{enumerate}
-Preliminary results support H3, H4 and the first part of H2; H1 holds on the
-bimanual task, while the gate is less selective on the single-arm one.}
+We study these questions across three real-robot and two
+simulated precision-manipulation tasks. Without modifying the
+base policy, ARC improves aggregate real-robot success from
+$33.3\%$ to $75.0\%$ and simulated bimanual threading from
+$72\%$ to $85\%$. On threading, the gate opens on 27 of the 28
+episodes the base policy fails while staying closed on most of
+those it solves (H1); across five tasks, two to four
+human-derived dimensions capture nearly all of the corrections
+(H2); and on a simulated hammering task, ARC keeps its gains
+under unseen object placements where fine-tuning on the same
+corrections does not (H3). Together, these results suggest that
+sparse corrections can guide not only \emph{what} a robot
+should do, but also \emph{when and where} it should learn
+to improve.}
 
 %===============================================================================
 \section{Related Work}
