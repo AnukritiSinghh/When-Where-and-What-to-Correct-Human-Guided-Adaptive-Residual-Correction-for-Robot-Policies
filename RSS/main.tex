@@ -114,13 +114,13 @@ ankile2025residualoffpolicyrlfinetuning,kowshik2026midas}.
 However, learning a residual introduces two questions.
 \emph{When} should the residual modify the base policy, and
 \emph{where} in the action space should learning focus?
-Applying corrections throughout a trajectory risks disturbing
-successful behavior, while unrestricted exploration can waste
-interaction on ineffective or harmful movements; in our
-experiments, a released residual-RL method without such
-structure loses every episode its base policy solved
-(Sec.~\ref{sec:res_baselines}). For localized
-failures, both the timing and the direction of refinement matter.
+Applying corrections throughout a trajectory risks
+disturbing successful behavior, while unrestricted
+exploration may spend substantial interaction on
+ineffective or harmful movements. These challenges
+motivate focusing residual learning on the times and
+directions most relevant to the remaining failures.
+(Sec.~\ref{sec:res_baselines}).
 
 Sparse human corrections provide a natural source of information
 for answering these questions. During an autonomous rollout, a
