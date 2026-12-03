@@ -32,22 +32,23 @@
 %===============================================================================
 \begin{abstract}
 Pretrained visuomotor policies increasingly perform most of a manipulation task
-reliably, yet still fail in a short, precision-critical interaction. Such
-failures are local, but the usual remedies, more demonstrations or fine-tuning
-the whole policy, are global. We argue that sparse human corrections need not
-be treated solely as action targets: the direction of a correction reveals
-\emph{where} in action space a fix may lie, while its onset provides a signal
-for \emph{when} refinement may be needed. Adaptive Residual Correction (ARC) turns these
-signals into a compact corrective subspace and a learned gate, and learns
-\emph{what} to execute by reinforcement learning from task reward, with the base
-policy frozen. Across five tasks, two to four directions capture 96.0--99.9\%
-of the squared correction magnitude. ARC raises real-robot success from 12/36
-to 27/36 trials and simulated bimanual threading from 72\% to 85\%, changing
-the action on 5\% of control ticks; under unseen hammer placements it reaches
-77\% against 53\% for the base and 56\% for HG-DAgger. Preliminary
-comparisons with randomly chosen corrective subspaces further suggest that the
-directions extracted from human corrections help preserve the successful
-behavior of the base policy.
+reliably, yet still fail during short, precision-critical interactions. Such
+failures are local, but the usual remedies, additional demonstrations or policy
+fine-tuning, may modify behaviors that already work. We argue that sparse human
+corrections need not be treated solely as action targets: their geometry
+reveals \emph{where} in action space to explore, while their timing provides a
+signal for \emph{when} refinement may be needed. We introduce Adaptive Residual
+Correction (ARC), which extracts this structure from human corrections and
+learns \emph{what} correction to execute through reinforcement learning while
+keeping the base policy frozen. Across three real-robot and two simulated
+manipulation tasks, we find that human corrections occupy compact and stable
+subspaces spanning only two to four dimensions. ARC more than doubles aggregate
+real-robot success, and preliminary comparisons with random subspaces suggest
+that the choice of corrective directions matters beyond dimensionality
+reduction alone. We further observe that corrective behaviors can remain useful
+under unseen object placements. Together, these findings suggest that human
+corrections can guide autonomous policy refinement without requiring the robot
+to reproduce the actions demonstrated by the human.
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
