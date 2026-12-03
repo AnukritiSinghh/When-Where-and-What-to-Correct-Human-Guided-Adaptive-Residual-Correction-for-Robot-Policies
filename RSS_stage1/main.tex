@@ -495,27 +495,26 @@ constant push mainly breaks successes.
     \caption{\textbf{Unseen object placements.} Success on 100 scenes per
     condition; 1.5$\times$ and 2$\times$ enlarge the benchmark's placement
     region, and every scene starts outside the region where corrections and RL
-    rollouts were collected. Error bars: Wilson 95\% intervals.}
+    rollouts were collected. Error bars: Wilson 95\% intervals. On Hammer, ARC's
+    paired gain over HG-DAgger is $+21$ and $+9$ points (95\% intervals
+    $[11.5, 30.0]$ and $[1.6, 16.2]$).}
     \label{fig:generalization}
     \vspace{-10pt}
 \end{figure}
 
-All demonstrations, corrections and RL rollouts start from the benchmark's
-default placements. Its placement perturbations \cite{morgan2026colosseumv2}
-enlarge each object's region by $1.5\times$ or $2\times$; we evaluate 100
-scenes per shift with an object outside its training region, selected by fixed
-criteria before any policy was run, and add no correction or training
-(Fig.~\ref{fig:generalization}). On Hammer,
-where seen scenes could not separate ARC from HG-DAgger, the shift does: ARC
-reaches 77\% and 46\% against 56\% and 37\% for HG-DAgger (paired differences
-$+21$ and $+9$ points, 95\% intervals $[11.5, 30.0]$ and $[1.6, 16.2]$), and
-breaks 1 and 2 base successes against HG-DAgger's 7 and 4. On Threading the
-shift acts on the base itself, whose success falls from 72\% to 30\% and 11\%;
-ARC still adds 7 and 2 points without breaking a base success, but it does not
-% Firas: by fine-tuning you mean HG-Dagger right? better reuse the same word.
-separate from HG-DAgger ($+1$ point under both shifts). Corrective refinement
-appears to depend on the competence of the frozen base; we have not yet
-analyzed where the shifted Threading failures arise.
+% Firas: by fine-tuning you mean HG-Dagger right? better reuse the same word. On the other hand, fine-tuning is + 1 point with respect to ARC?
+All demonstrations, human corrections and RL rollouts were collected within
+the benchmark's default object placement region. To evaluate generalization,
+we use its perturbations \cite{morgan2026colosseumv2} to enlarge this region by
+$1.5\times$ and $2\times$ and evaluate on unseen object placements without
+additional corrections or training (Fig.~\ref{fig:generalization}). On Hammer,
+ARC and HG-DAgger achieve the same success rate within the training region, but
+differ under unseen placements, where ARC retains a higher success rate while
+preserving most of the base policy's successes. On Threading, the base policy
+itself struggles under unseen placements, and ARC provides only small
+improvements, comparable to HG-DAgger. These results suggest that the
+generalization of corrective behaviors depends on how much of the original task
+the base policy can still perform in unseen configurations.
 
 %===============================================================================
 \section{Planned Validation (Stage 2)}
