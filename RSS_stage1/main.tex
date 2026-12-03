@@ -139,8 +139,8 @@ improves real-robot success from 12/36 to 27/36 trials and simulated bimanual
 threading from 72\% to 85\%, changing the executed action on only 5\% of
 control ticks (H2). Under unseen hammer placements, ARC reaches 77\% compared
 with 53\% for the frozen base and 56\% for HG-DAgger-style fine-tuning (H3).
-Compactness does not show that the subspace helps learning: a first ablation on
-Hammer does not yet separate it from alternatives
+Compactness alone does not show that the subspace helps learning; on Hammer,
+replacing it with a random subspace lowers success from 93\% to 76\%
 (Sec.~\ref{sec:res_structure}), and we specify the matched ablations that test
 H1 and H2 (Sec.~\ref{sec:plan}).
 
@@ -421,15 +421,13 @@ these give the critic clear contrasts between actions, and the trained actor's
 residual on this scene lies along the two successful directions.
 
 The causal test replaces $B_H$ while holding the gate, TD3, bounds, collection
-design and evaluation scenes fixed. A first run on Hammer (one RL seed, one
-random draw, 100 seen scenes) gives 93\% with $B_H$, 76\% with a random 3-D
-subspace that partly overlaps it, 96\% with a random 3-D subspace orthogonal to
-it, and 93\% in the full joint space under per-joint bounds that contain ARC's
-(480 exploration episodes each; 607 for the full space). Removing WHEN, with the
-gate always open, also gives 93\%. Hammer's seen scenes therefore do not
-support H1 or the selectivity part of H2: with a base at 89\%, several bounded
-residuals reach the same ceiling. Whether the human subspace helps where the
-base is weaker or under unseen placements is the main open question.
+design and evaluation scenes fixed. In a first run on Hammer (480 exploration
+episodes, one RL seed, 100 seen scenes), a randomly drawn 3-D subspace with the
+human scales reaches 76\% against 93\% with $B_H$: it rescues 7 base failures
+but breaks 20 base successes, against ARC's 9 and 5. Where the residual may
+explore therefore matters on this task. Stage 2 repeats this comparison with
+several random draws and RL seeds on both simulated tasks
+(Sec.~\ref{sec:plan}).
 
 \textbf{WHEN: corrections mark the moments that need help.} A gate trained on
 states within correction bouts opens on none of 10 autonomous marker-insertion

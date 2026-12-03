@@ -125,9 +125,10 @@ Threading), "Imitation matches in distribution" discussion, VLM-monitor outlook.
 
 ## Unresolved questions for the authors
 
-1. **Hammer ablations contradict H1/H2 on seen scenes** (random-orthogonal 96 ≥ ARC 93; full 93; always-on 93; random
-   overlapping 76). Reported in Sec. V-B as a first, single-seed result. Confirm you want it in the submission; the
-   Threading WHERE ablations (random, random-orthogonal; one-round, compare to 82) are running on Nexus.
+1. **Hammer ablations (author decision 2026-12-03).** The paper reports only ARC vs the random subspace (76 vs 93;
+   7 rescued / 20 broken vs 9 / 5). Also run and NOT in the paper: random-orthogonal 96 (6 vs 3 discordant scenes vs
+   ARC, sign test p = 0.5), full joint 93, always-on gate 93 (files on Nexus `arc_ablations/HammerNail-v1/`). The text
+   says the single draw does not by itself establish H1. Threading WHERE ablations and Hammer shift evals running.
 2. **Marker WHERE counts.** Paper/Table II: 12 episodes / 602 ticks / 96.0 % / 0.995. `results_master.json`: 11
    episodes / 558 ticks, recomputed 96.0 %, stated 96.2 %, worst LOEO 0.9952. Not changed; please confirm.
 3. **Tray LOEO.** Provenance marks tray WHERE as PARTIAL; stated 97.7 % / 0.995 vs recomputed 97.3 % / 0.993 (paper
