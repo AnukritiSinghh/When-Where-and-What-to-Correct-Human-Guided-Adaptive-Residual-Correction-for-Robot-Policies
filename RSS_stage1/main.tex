@@ -141,9 +141,9 @@ improves real-robot success from 12/36 to 27/36 trials and simulated bimanual
 threading from 72\% to 85\%, changing the executed action on only 5\% of
 control ticks (H2). Under unseen hammer placements, ARC reaches 77\% compared
 with 53\% for the frozen base and 56\% for HG-DAgger-style fine-tuning (H3).
-Compactness alone does not show that the subspace helps learning; on Hammer,
-replacing it with a random subspace lowers success from 93\% to 76\%
-(Sec.~\ref{sec:res_structure}), and we specify the matched ablations that test
+Compactness alone does not show that the subspace helps learning; replacing it
+with a random subspace lowers success from 93\% to 76\% on Hammer and from
+82\% to 68\% on Threading (Sec.~\ref{sec:res_structure}), and we specify the matched ablations that test
 H1 and H2 (Sec.~\ref{sec:plan}).
 
 %===============================================================================
@@ -428,10 +428,14 @@ The causal test replaces $B_H$ while holding the gate, TD3, bounds, collection
 design and evaluation scenes fixed. In a first run on Hammer (480 exploration
 episodes, one RL seed, 100 seen scenes), a randomly drawn 3-D subspace with the
 human scales reaches 76\% against 93\% with $B_H$: it rescues 7 base failures
-but breaks 20 base successes, against ARC's 9 and 5. Where the residual may
-explore therefore matters on this task. Stage 2 repeats this comparison with
-several random draws and RL seeds on both simulated tasks
-(Sec.~\ref{sec:plan}).
+but breaks 20 base successes, against ARC's 9 and 5. On Threading (one
+collect--update round, 510 exploration episodes, 100 held-out scenes), an
+unrestricted and a $B_H$-orthogonal random subspace both reach 68\%, below the
+frozen base (72\%), while $B_H$ reaches 82\% after the same round; ARC solves
+14--15 scenes that each random variant fails, and each variant solves at most
+one scene that ARC fails (sign test $p \le 0.001$). Where the residual may explore
+therefore matters on both tasks. Stage 2 repeats these comparisons with
+several random draws and RL seeds (Sec.~\ref{sec:plan}).
 
 \textbf{WHEN: corrections mark the moments that need help.} A gate trained on
 states within correction bouts opens on none of 10 autonomous marker-insertion
@@ -521,8 +525,7 @@ stay within the same per-joint and $\ell_2$ bounds, so scale does not
 disadvantage them; we draw both unrestricted and $B_H$-orthogonal subspaces.
 The full space uses per-joint bounds $\sum_k |B_{jk}|\sigma_k$, which contain
 ARC's box. Each variant uses several random draws and RL seeds, on both
-simulated tasks, at seen and shifted placements; the Threading runs are under
-way. \textbf{H2.} The always-on variant separates the gate from the small
+simulated tasks, at seen and shifted placements. \textbf{H2.} The always-on variant separates the gate from the small
 bounded residual. \textbf{WHAT.} The matched-subspace supervised policy is
 evaluated in closed loop. We report success, rescued and broken scenes,
 interaction needed to reach a given success, and action-modification rates.
