@@ -56,7 +56,7 @@
 
 %===============================================================================
 \begin{abstract}
-\new{Pretrained visuomotor policies increasingly perform most of a manipulation
+\new{(needs to be updated) Pretrained visuomotor policies increasingly perform most of a manipulation
 task reliably, yet still fail in a short, precision-critical interaction. Such
 failures are local, but the usual remedies are global: more demonstrations, or
 fine-tuning the whole policy. We argue that sparse human corrections contain
@@ -800,14 +800,30 @@ $\operatorname{span}(B_H)$. To isolate WHAT, we therefore train an additional
 WHERE-matched supervised policy using the same human corrections projected into
 $B_H$ and the same residual bounds as ARC.
 
-Even after matching WHERE, supervision does not recover ARC's residual
-behavior. As Fig.~\ref{fig:what} shows, supervised prediction only slightly
-improves held-out human-residual error and produces substantially larger
-residuals than ARC on the same gate-open states. \new{Where both predict a
-non-trivial first coefficient, they agree in sign on only 38\% of states.}
-Thus, human corrections provide useful structure for refinement, but directly
-imitating them does not reproduce the correction selected from autonomous task
-reward.
+
+Even when restricted to the same corrective subspace,
+supervised learning and reward-driven refinement produce
+different residual behaviors (Fig.~\ref{fig:what}).
+The supervised policy learns relatively large corrections
+distributed across the human-derived subspace, whereas
+ARC concentrates its predictions near the origin, applying
+smaller adjustments. On the same 2,499 gate-open states,
+the median maximum joint residual is $0.52^\circ$ for
+supervision and only $0.14^\circ$ for ARC. The two policies
+also frequently disagree on the correction direction,
+with only $38\%$ sign agreement along the first principal
+component for non-trivial predictions.
+
+These observations suggest that human corrections provide
+useful directions for refinement without necessarily
+specifying the final action to execute. Rather than
+reproducing the magnitude and direction of the observed
+correction, ARC uses task reward to learn a different,
+typically smaller residual within the same space.
+This distinction complements the real-robot results,
+where ARC achieves $27/36$ successes compared with
+$11/36$ for the full-joint supervised residual baseline.
+
 
 \begin{figure}[t]
     \centering
