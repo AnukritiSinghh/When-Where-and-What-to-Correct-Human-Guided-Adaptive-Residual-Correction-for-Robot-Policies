@@ -44,10 +44,10 @@ policy frozen. Across five tasks, two to four directions capture 96.0--99.9\%
 of the squared correction magnitude. ARC raises real-robot success from 12/36
 to 27/36 trials and simulated bimanual threading from 72\% to 85\%, changing
 the action on 5\% of control ticks; under unseen hammer placements it reaches
-77\% against 53\% for the base and 56\% for HG-DAgger. These findings
-motivate controlled comparisons that investigate when the structure of human
-corrections, rather than their action labels, benefits autonomous policy
-refinement.
+77\% against 53\% for the base and 56\% for HG-DAgger. Preliminary
+comparisons with randomly chosen corrective subspaces further suggest that the
+directions extracted from human corrections help preserve the successful
+behavior of the base policy.
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
@@ -80,21 +80,19 @@ harmful movements, while applying corrections throughout a trajectory risks
 disturbing successful behavior.
 
 Sparse human corrections provide a natural source of information for answering
-these questions. During an autonomous rollout, a human can intervene when the
-policy needs assistance by adding a small adjustment to its action; we call
-such an additive intervention a \emph{correction}. Existing approaches often
-use corrections as supervision, either by aggregating them into the policy's
-training data, as in HG-DAgger \cite{kelly2019hgdagger}, or by learning a
-separate steering policy \cite{murray2026flowdagger,lu2026unisteer}. However,
-a correction contains information beyond the action itself. The coordinated
-movements used during correction reveal directions in the action space that
-may be useful for recovery, while the moment a correction begins indicates when
-the base policy requires assistance. Moreover, the observed corrective action
-need not be optimal: it is a response to a particular encountered state, and
-its downstream consequences may not lead to task success \cite{zhao2025silri}.
-We argue that human corrections need not be treated solely as action targets.
-Instead, their timing and geometry can provide structure for autonomous policy
-refinement.
+these questions. During an autonomous rollout, a human can assist the policy by
+adding a small adjustment to its action, which we refer to as a
+\emph{correction}. Existing approaches often use corrections as supervision,
+either by aggregating them into the policy's training data, as in HG-DAgger
+\cite{kelly2019hgdagger}, or by learning a separate steering policy
+\cite{murray2026flowdagger,lu2026unisteer}. However, a correction contains
+information beyond the action itself. The coordinated movements reveal
+directions in the action space that may be useful for recovery, while the onset
+of a correction indicates when the human considers assistance necessary. The
+corrective action itself, however, need not be optimal or lead to task success
+\cite{zhao2025silri}. We therefore argue that human corrections need not be
+treated solely as action targets, but can provide structure for autonomous
+policy refinement.
 
 We introduce \textbf{Adaptive Residual Correction (ARC)}, a lightweight
 post-training method that uses sparse human corrections to structure
@@ -123,50 +121,45 @@ human's action.
 \end{figure*}
 
 We investigate three hypotheses.
-\textbf{H1 (Structured exploration, WHERE):} human corrective movements reveal
-a compact, task-relevant action space that enables more effective residual
-exploration than alternative action spaces under comparable interaction
-budgets, tested against matched random subspaces and full-dimensional residual
-exploration.
+\textbf{H1 (Structured exploration, WHERE):} human corrections reveal a compact,
+task-relevant action space that enables more effective residual learning than
+alternative action spaces.
 \textbf{H2 (Temporal localization, WHEN):} states preceding human corrections
-identify when a frozen policy needs refinement, tested by onset prediction,
-activation on successful and failed base trajectories, and the benefit of
-restricting when the residual acts.
-\textbf{H3 (Generalization):} reward-driven refinement within human-derived
-directions remains useful in unseen configurations of the same task, tested
-against the frozen base and single-round HG-DAgger under
-placement perturbations.
+provide a useful signal for identifying when a policy requires refinement.
+\textbf{H3 (Generalization):} corrective behaviors learned within
+human-derived directions remain useful in unseen configurations of the same
+task. We test these hypotheses through controlled comparisons of corrective
+action spaces, gate behavior, and generalization under object placement
+perturbations.
 
-On three real-robot and two simulated precision tasks, two to four directions
-capture 96.0--99.9\% of the squared magnitude of human corrections and are
-stable across correction episodes (H1). With the base policy frozen, ARC
-improves real-robot success from 12/36 to 27/36 trials and simulated bimanual
-threading from 72\% to 85\%, changing the executed action on only 5\% of
-control ticks (H2). Under unseen hammer placements, ARC reaches 77\% compared
-with 53\% for the frozen base and 56\% for HG-DAgger (H3).
-Compactness alone does not show that the subspace helps learning; replacing it
-with a random subspace lowers success from 93\% to 76\% on Hammer and from
-82\% to 68\% on Threading (Sec.~\ref{sec:res_structure}), and we specify the matched ablations that test
-H1 and H2 (Sec.~\ref{sec:plan}).
+Across three real-robot and two simulated manipulation tasks, we find that
+human corrections occupy compact and stable action subspaces. Preliminary
+comparisons on Hammer and Threading show that residuals learned within these
+subspaces outperform those learned within randomly chosen directions (H1). We
+further show that states preceding human corrections provide a useful signal
+for selective residual control (H2). Finally, under unseen object placements,
+ARC continues to improve the base policy, with particularly strong gains over
+HG-DAgger on Hammer (H3). These results motivate a systematic investigation of
+how the geometry and timing of sparse human corrections can support autonomous
+policy refinement.
 
 %===============================================================================
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Learning from human corrections.} DAgger \cite{ross2011dagger} and
-its human-gated variant HG-DAgger \cite{kelly2019hgdagger} aggregate expert
-interventions into the policy's training set and retrain it. Recent methods
-turn corrective actions into supervision for lightweight steering modules
-\cite{murray2026flowdagger,lu2026unisteer}. Other work recognizes that
-interventions are informative but possibly suboptimal: HIL-SERL
-\cite{luo2025hilserl} adds them to the replay buffer of a real-world RL agent,
-SiLRI \cite{zhao2025silri} balances imitation and RL objectives, Q-OIL
-\cite{teegavarapu2026qoil} treats noisy corrections optimistically in value
-learning, and Wang et al.~\cite{wang2026correctiontiming} show that
-intervention timing carries information beyond the corrective trajectory. ARC
-shares this view but never regresses onto the human action and never adds
-human-corrected transitions to replay; the corrections only determine where
-and when a residual may act.
+\textbf{Learning from human corrections.} Interactive imitation learning
+methods such as DAgger \cite{ross2011dagger} and HG-DAgger
+\cite{kelly2019hgdagger} use human interventions as additional supervision,
+while recent approaches learn lightweight steering modules from corrective
+actions \cite{murray2026flowdagger,lu2026unisteer}. Other methods incorporate
+human interventions into reinforcement learning, recognizing that these actions
+may be informative without being optimal
+\cite{luo2025hilserl,zhao2025silri,teegavarapu2026qoil}. Intervention timing
+has also been shown to provide information beyond the corrective trajectory
+itself \cite{wang2026correctiontiming}. In contrast, ARC uses corrections to
+determine where and when autonomous refinement should occur, without treating
+the human action as a learning target or adding human-corrected transitions to
+the RL replay buffer.
 
 \textbf{Residual refinement of learned policies.} ResiP
 \cite{ankile2025resip} learns a residual with on-policy RL on top of a frozen
@@ -228,11 +221,13 @@ M_H=\frac{1}{n}\sum_{i=1}^{n} r_i^H (r_i^H)^\top .
 We use the uncentered moment because zero residual has a physical meaning (no
 correction): centering would describe variation around an average correction
 rather than the corrections themselves. The leading eigenvectors of $M_H$ form
-$B_H=[v_1,\dots,v_{d_H}]$, each a multi-joint direction. We choose $d_H$ from
-the fraction of squared residual magnitude the retained directions capture,
-together with their leave-one-episode-out (LOEO) stability: the basis is refit
-without each correction episode, and we report the smallest principal-angle
-cosine between the refit and full subspaces. Each direction has a human scale
+$B_H=[v_1,\dots,v_{d_H}]$, each a multi-joint direction. We choose the subspace
+dimension $d_H$ based on how much of the squared correction magnitude is
+captured by the retained directions and how stable these directions are across
+correction episodes. To measure this leave-one-episode-out (LOEO) stability, we
+recompute the basis after removing each episode and compare it with the
+original subspace using the cosine of the largest principal angle (the smallest
+principal-angle cosine). Each direction has a human scale
 $\sigma_k=\sqrt{\lambda_k}$, the root-mean-square of the projected human
 coefficients $v_k^\top r_i^H$. $B_H$ and $\sigma_H$ are frozen before any
 autonomous interaction.
@@ -249,18 +244,20 @@ labels: the gate's input is the single state $x_t$. A classifier predicts
 $p_t=P(y_t=1\mid x_t)$, with whole episodes held out. Its threshold is chosen
 by Youden's $J$ on cross-validated predictions, and hysteresis turns $p_t$ into
 $g_t$ (4 ticks to open, 8 to close in simulation). No gate parameter is tuned
-on evaluation rollouts.
+on evaluation rollouts. Pre-correction labels matter in practice: on marker
+insertion, a gate trained on states inside corrections never opened on 10
+autonomous base rollouts, whereas the pre-correction gate opened on all 10.
 
-\textbf{WHAT: reward-driven residual learning.} Autonomous data collection uses
-the frozen gate and basis; while the gate is open, the residual is drawn from
-the human-supported region of $\mathrm{span}(B_H)$ at the human scale. On
-hardware, where rollouts are expensive, each rollout holds one signed direction
-$s\,\alpha\,\sigma_k v_k$ fixed for the episode. In simulation, where scenes
-can be reset exactly, rollouts are \emph{paired}: each initial scene is
-replayed with a zero-residual control and several residual treatments (signed
-single directions and combinations that follow observed human coefficient
-paths), so the critic sees useful, neutral and harmful residuals from the same
-states. The reward is sparse and identical on hardware and in simulation:
+\textbf{WHAT: reward-driven residual learning.} During autonomous data
+collection, the gate and corrective basis remain fixed. Whenever the gate
+opens, we explore residuals along the human-derived directions using the
+correction scales $\sigma_H$. On hardware, each rollout uses a fixed signed
+direction $s\,\alpha\,\sigma_k v_k$. In simulation, we replay the same
+initial scene with zero residual and several corrective actions within the
+subspace (signed single directions and combinations that follow observed human
+coefficient paths). This allows the critic to learn from both successful and
+unsuccessful corrections under comparable initial conditions, and TD3 learns
+from successful and failed autonomous episodes alike. The reward is sparse and identical on hardware and in simulation:
 $+1$ at task success, which ends the episode, $-0.1$ at the end of a failed
 episode, and $-0.001$ per tick. Replay stores the \emph{executed} residual
 $r_t^{\mathrm{exec}}=a_t^{\mathrm{exec}}-a_t^B$ after action clipping. The
@@ -270,8 +267,8 @@ mapped to a joint residual by
 r_\theta(x_t)=B_H\big[(\alpha\sigma_H)\odot \pi_\theta(x_t)\big],
 \label{eq:actor_residual}
 \end{equation}
-so the residual stays inside $\mathrm{span}(B_H)$ and within human-scaled
-bounds. On Threading the actor is further restricted to the sectors of
+so the proposed residual stays inside $\mathrm{span}(B_H)$ and within
+human-scaled bounds before action clipping. On Threading the actor is further restricted to the sectors of
 coefficient pairs that human corrections occupied. Twin critics take the
 joint-space residual, $Q_{\phi_{1,2}}(x_t,r_t)$, scaled per joint; only the
 actor is confined to the subspace. They are trained with TD3
@@ -311,14 +308,15 @@ collected with a SpaceMouse on 10--12 base rollouts per task, and ARC ran two
 autonomous collect--update rounds per task, each with about 15 scored
 autonomous rollouts.
 
-\textbf{Simulation.} We use two Colosseum V2 tasks \cite{morgan2026colosseumv2}
-at 20\,Hz joint-position control. In bimanual \emph{Threading} ($m=14$), the
-base is the benchmark's released multitask ACT-CLIP policy, used unchanged;
-\emph{Hammer} ($m=7$) uses a task-trained ACT policy. With a virtual 6-DoF
-panel, an operator corrected 12--30 base rollouts per task, under 20\,s of
-corrected motion in total. ARC then collected about 500--750 autonomous
-episodes per task, roughly 60--80\% of them successful, and TD3 learns from
-successes and failures alike.
+\textbf{Simulation.} We evaluate two Colosseum V2 tasks
+\cite{morgan2026colosseumv2} at 20\,Hz joint-position control: bimanual
+\emph{Threading} ($m=14$), using the benchmark's released multitask ACT-CLIP
+policy unchanged, and \emph{Hammer} ($m=7$), using a task-trained ACT policy.
+Human corrections were collected through a virtual 6-DoF interface on 12--30
+base-policy rollouts per task, amounting to less than 20\,s of active
+corrective motion per task. ARC then collected approximately 500--750
+autonomous episodes per task (on the order of $10^5$ environment steps) for
+residual learning.
 
 % Firas: there is a question of why we did not use the imitation residual here to stick with the same eval between robot and sim. We could do HG-DAgger and residual imitation in sim. Is this possible to get repidly?
 \textbf{Baselines and evaluation.} On both platforms the imitation baseline is a
@@ -334,7 +332,8 @@ residual and no gate. On the
 robot each method runs 12 trials per task; in simulation each method runs on
 % Firas: 100 scenes per task? Also maybe "test or eval scenes" instead of validation scenes
 the same 100 held-out test scenes per task, so we count base failures a method
-\emph{rescues} and base successes it \emph{breaks}. Intervals are Wilson 95\%
+\emph{rescues} and base successes it \emph{breaks}. Shifted test scenes (Sec.~\ref{sec:res_generalization}) are selected
+by fixed criteria before any policy is run. Intervals are Wilson 95\%
 \cite{wilson1927probable}; differences between methods use paired 95\%
 intervals over the same scenes \cite{newcombe1998paired}.
 
@@ -348,7 +347,7 @@ intervals over the same scenes \cite{newcombe1998paired}.
 \begin{table}[t]
 \centering
 % Firas: would raise much less questions of the same eval is done real and sim
-\caption{Success with the base policy frozen. Supervised residual: MLP on
+\caption{Task success across policy refinement methods. Supervised residual: MLP on
 the same corrections behind the same gate; HG-DAgger: single-round fine-tuning
 of the base (simulation only). Best in bold, including ties.}
 \label{tab:main}
@@ -371,28 +370,25 @@ of the base (simulation only). Best in bold, including ties.}
 \vspace{-6pt}
 \end{table}
 
-On the robot, ARC improves the frozen policies from 12/36 to 27/36 trials
+ARC improves the frozen base policies across all five manipulation tasks
 % Firas: We use multiple wordings: "same corrections used as regression targets" is same as "supervised residual" right? Better to re-use the wording defined in Experimental Setup.
-(Table~\ref{tab:main}). The supervised residual, trained on the same corrections and
-run behind the same gate, does not produce this gain: it succeeds on 11/36. On Threading, ARC raises the released policy from 72 to 85 of 100
-scenes, rescuing 14 base failures and breaking one base success; the supervised
-residual reaches 76 (8 rescued, 4 broken) and HG-DAgger 78 (10 rescued, 4
-broken). On Hammer the base already succeeds on 89 scenes, and ARC, the
-supervised residual and HG-DAgger all reach 93; with a base this strong, seen
-scenes do not separate them. At deployment ARC changes the
-executed action on 5\% of Threading and 7\% of Hammer control ticks, whereas
-HG-DAgger changes the policy everywhere. ARC trades further human effort for
-autonomous interaction; HG-DAgger uses none.
+(Table~\ref{tab:main}). On the real robot, it more than doubles the number of
+successful trials, while the supervised residual achieves similar aggregate
+performance to the base policy. In simulation, ARC achieves the highest success
+rate on Threading, primarily by recovering failures while preserving the base
+policy's successful behavior. On Hammer, all three refinement methods achieve
+comparable performance. Despite these improvements, ARC modifies the base
+action on only 5--7\% of simulated control steps.
 
 \subsection{What structure do corrections provide, and does it support refinement?}
 \label{sec:res_structure}
 
-\textbf{WHERE: corrections occupy compact, stable subspaces.} Two to four
-directions capture 96.0--99.9\% of squared correction magnitude on every task,
-and leaving out any one correction episode barely changes them
-(Table~\ref{tab:where}), across two robots and two control interfaces. This
-establishes that the structure exists, not that these directions are better
-for learning than other low-dimensional ones.
+\textbf{WHERE: corrections occupy compact, stable subspaces.} Across all five
+tasks, human corrections occupy a small portion of the robot's action space.
+Retaining only two to four directions captures 96.0--99.9\% of the squared
+correction magnitude, and removing individual correction episodes has little
+effect on the resulting subspaces (Table~\ref{tab:where}). This suggests that
+human corrections reveal consistent, task-specific directions for refinement.
 
 \begin{table}[t]
 \centering
@@ -431,59 +427,60 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
     \vspace{-10pt}
 \end{figure*}
 
-Fig.~\ref{fig:explore} illustrates how exploration in the subspace can find a
-rescue. On one failed Threading scene, steps along $+$PC$_1$ and $-$PC$_2$
-thread the needle and the other two signed steps do not; paired rollouts like
-these give the critic clear contrasts between actions, and the trained actor's
-residual on this scene lies along the two successful directions.
+Fig.~\ref{fig:explore} illustrates how the corrective subspace supports
+exploration. On a Threading scene where the base policy fails, different
+movements within the subspace lead to different task outcomes. Through these
+contrasting experiences, the residual actor learns to combine directions
+associated with successful corrections.
 
-The causal test replaces $B_H$ while holding the gate, TD3, bounds, collection
-design and evaluation scenes fixed. In a first run on Hammer (ARC's exploration
+Does the benefit come simply from reducing the action-space dimension, or
+does the choice of directions matter? To investigate this, we replace $B_H$
 % Firas: 3D as in not 6D? you also tested 6D ResFit no? can we say the human-based subspaces are better than 6D exploration too?
-budget, one RL seed, 100 test scenes), a random subspace of the same dimension as $B_H$ (3 of the 7
-joint dimensions) with the human scales reaches 76\% against 93\% with $B_H$: it rescues 7 base failures
-but breaks 20 base successes, against ARC's 9 and 5. On Threading (one
-collect--update round with the same budget, 100 test scenes), an
-unrestricted and a $B_H$-orthogonal random subspace both reach 68\%, below the
-frozen base (72\%), while $B_H$ reaches 82\% after the same round; ARC solves
-14--15 scenes that each random variant fails, and each variant solves at most
-one scene that ARC fails (sign test $p \le 0.001$). Where the residual may explore
-therefore matters on both tasks. Stage 2 repeats these comparisons with
-several random draws and RL seeds (Sec.~\ref{sec:plan}).
+with randomly selected subspaces of the same dimension (e.g., 3 of the 7 joint
+dimensions on Hammer) and the same scales, while retaining the gate, residual
+learning algorithm and interaction budget. On both Hammer and Threading, the
+human-derived subspace achieves higher success than the random alternatives
+(93\% vs.\ 76\% and 82\% vs.\ 68\%, respectively). On Hammer, this
+difference is primarily due to the random subspace disrupting behaviors that
+the base policy already performs successfully (20 base successes broken,
+against 5 for $B_H$). These preliminary results suggest that the geometry of
+human corrections, rather than dimensionality reduction alone, can provide
+useful structure for residual learning. The Hammer comparison uses a single
+training seed; on Threading, one unrestricted and one $B_H$-orthogonal random
+subspace are compared with $B_H$ after the same single collect--update round
+(hence 82\% rather than the final 85\%), and $B_H$ outperforms each on paired
+scenes (sign test $p \le 0.001$).
 
 % Firas: You mean if we train on the phase where the correction happens instead of before, the gate never opens? I am not sure there is value in demonstrating that.
-\textbf{WHEN: corrections mark the moments that need help.} The gate must be
-trained on states \emph{before} a correction: states inside a correction are
-already shifted by the human, so a gate trained on them never opens on
-autonomous marker-insertion rollouts (0 of 10), whereas the pre-correction gate
-opens on all 10. The
-pre-correction gates predict held-out correction onsets with AUROC 0.853
-(marker), 0.862 (cup), 0.945 (Threading) and 0.760 (Hammer). At deployment the
-Threading gate opens on 27 of 28 base failures and 15 of 72 base successes; the
-Hammer gate is less selective, opening on all 11 failures but also on 57 of 89
-successes, which is where ARC's 5 broken scenes occur. The gate predicts when
-the operator chose to intervene, not an objective counterfactual need for it.
+\textbf{WHEN: localizing corrective opportunities.} The learned gates predict
+upcoming human corrections from autonomous policy states, with AUROC ranging
+from 0.760 to 0.945 across the evaluated tasks. In Threading, the gate
+activates on nearly all base-policy failures (27/28) while remaining inactive
+on most successful episodes. In Hammer, however, it frequently activates even
+when the base policy would succeed. This difference highlights a limitation of
+learning intervention timing from human corrections: the gate predicts when
+the human would intervene, which may not always correspond to when a
+correction is necessary.
 
-\textbf{WHAT: reward selects different corrections than imitation.} On marker
-insertion we query ARC and a supervised residual trained on the same corrections
-projected into the same $B_H$, with the same bounds and context, on the same
-2,499 gate-open states. The median per-state maximum joint residual is
-$0.52^\circ$ for the supervised residual and $0.14^\circ$ for ARC, and where both predict a
-non-trivial first coefficient they agree in sign on only 38\% of states.
-Reward-driven learning thus selects different, typically smaller corrections
-within the same subspace: unlike the supervised residual, which sees only the
-corrections, TD3 also learns from failed autonomous episodes. The closed-loop
+\textbf{WHAT: learning rather than imitating corrections.} To isolate the
+effect of reward-driven learning, we compare ARC with a supervised residual
+constrained to the same corrective subspace and bounds. On 2,499 identical
+gate-open states from marker insertion, ARC predicts substantially smaller
+joint corrections than the supervised residual (median maximum residual of
+$0.14^\circ$ vs.\ $0.52^\circ$), and where both predict a non-trivial first
+coefficient, the two agree in sign on only 38\% of states. This suggests that
+human corrections can provide useful directions for exploration without
+necessarily specifying the action the robot should execute.
 % Firas: This is justified by the fact that ARC sees failures and successes and learns to lean towards successes while avoiding failures. But we never mention how much data TD3 had in total and this is the biggest missing element.
-success of this matched-subspace supervised residual has not been measured.
 
 % Firas: This result is very strange. How sure are we this was implemented correctly? residual bounds and exploration noise magnitudes correspond to our tasks? You say its untrained checkpoint reproduces the base. is this only because the network is initialized as zeros? We can't keep the result like this.
-\textbf{Unstructured residual RL.} ResFiT reaches 0 of 100 scenes on both
-tasks: within 5--15k steps its actor drives the residual to its bound on every
-joint at every tick, and success falls to zero. Its bounds are comparable to
-the human corrections, but our setting differs from its benchmarks: a smaller
-budget (150k vs.\ 300--500k steps), fewer demonstrations (100 vs.\ 200--1000),
-joint-position rather than end-effector control, and strong bases, on which a
-constant push mainly breaks successes.
+\textbf{Unstructured residual RL.} ResFiT fails to improve either simulated
+base policy under the evaluated configuration. During training, its residuals
+saturate at their action bounds, and task success falls to zero. As the method
+differs from ARC in both its exploration strategy and learning configuration,
+this result does not isolate the benefit of human-derived directions; the
+controlled subspace comparisons above provide a more direct test of this
+hypothesis.
 
 \subsection{Does ARC remain useful in unseen configurations?}
 \label{sec:res_generalization}
@@ -494,8 +491,8 @@ constant push mainly breaks successes.
     \vspace{-16pt}
     \caption{\textbf{Unseen object placements.} Success on 100 scenes per
     condition; 1.5$\times$ and 2$\times$ enlarge the benchmark's placement
-    region, and every scene starts outside the region where corrections and RL
-    rollouts were collected. Error bars: Wilson 95\% intervals. On Hammer, ARC's
+    region, and every shifted scene starts outside the region where corrections
+    and RL rollouts were collected. Error bars: Wilson 95\% intervals. On Hammer, ARC's
     paired gain over HG-DAgger is $+21$ and $+9$ points (95\% intervals
     $[11.5, 30.0]$ and $[1.6, 16.2]$).}
     \label{fig:generalization}
@@ -512,9 +509,9 @@ ARC and HG-DAgger achieve the same success rate within the training region, but
 differ under unseen placements, where ARC retains a higher success rate while
 preserving most of the base policy's successes. On Threading, the base policy
 itself struggles under unseen placements, and ARC provides only small
-improvements, comparable to HG-DAgger. These results suggest that the
-generalization of corrective behaviors depends on how much of the original task
-the base policy can still perform in unseen configurations.
+improvements, comparable to HG-DAgger. This suggests that residual
+refinement generalizes most effectively when the base policy retains
+sufficient competence in the new configuration.
 
 %===============================================================================
 \section{Planned Validation (Stage 2)}
@@ -534,42 +531,43 @@ ARC & human-derived & $B_H$ & TD3 \\
 Random WHERE & same & matched random & TD3 \\
 Full WHERE & same & all $m$ joints & TD3 \\
 No WHEN & always on & $B_H$ & TD3 \\
-Supervised residual & same & $B_H$ & supervised \\
 \bottomrule
 \end{tabular}
 \vspace{-8pt}
 \end{table}
 
-The comparisons in Table~\ref{tab:plan} test whether the structure of
-Sec.~\ref{sec:res_structure} is useful for learning. \textbf{H1.} Random subspaces are orthonormal, of the same dimension, use the
-human scales $\sigma_H$ and the same exploration design, and are checked to
-stay within the same per-joint and $\ell_2$ bounds, so scale does not
-disadvantage them; we draw both unrestricted and $B_H$-orthogonal subspaces.
-The full space uses per-joint bounds $\sum_k |B_{jk}|\sigma_k$, which contain
-ARC's box. Each variant uses several random draws and RL seeds, on both
-simulated tasks, at seen and shifted placements. \textbf{H2.} The always-on variant separates the gate from the small
-bounded residual. \textbf{WHAT.} The matched-subspace supervised residual is
-evaluated in closed loop. We report success, rescued and broken scenes,
-interaction needed to reach a given success, and action-modification rates.
-\textbf{H3.} Trajectory analysis of shifted episodes will separate failures in
-which the base never reaches the precision-critical phase from failures that
-remain locally correctable, and test whether ARC's gains concentrate in the
-latter.
+To further investigate H1, we compare the human-derived subspace with random
+subspaces of the same dimension and with full-dimensional residual exploration,
+under comparable residual bounds and interaction budgets
+(Table~\ref{tab:plan}). Random subspaces are orthonormal, use the human scales
+$\sigma_H$ and the same exploration design, and are checked to stay within the
+same per-joint and $\ell_2$ bounds; we draw both unrestricted and
+$B_H$-orthogonal subspaces. The full space uses per-joint bounds
+$\alpha\sum_k |B_{jk}|\sigma_k$, which contain ARC's box. We repeat these
+comparisons across multiple subspace realizations and RL seeds, evaluating both
+seen and unseen object placements. For H2, we remove the gate while retaining
+the human-derived subspace to isolate the contribution of temporal
+localization. Finally,
+to investigate H3, we analyze shifted trajectories to determine whether
+failures occur before or during the precision-critical interaction, and which
+of these failures can be recovered through residual refinement.
 
 %===============================================================================
 \section{Discussion and Conclusion}
 \label{sec:conclusion}
 
-Sparse human corrections provide information beyond the actions they
-demonstrate. Across five manipulation tasks, their geometry reveals compact,
-stable corrective subspaces, while their timing provides a signal for selective
-policy refinement. ARC uses these signals to structure autonomous residual
-learning around a frozen policy, improving performance on real robots and in
-simulation. Its benefits depend on the competence of the base policy and the
-quality of the learned gate, and reduced human intervention is paid for with
-about $10^5$ autonomous steps. These findings motivate a broader investigation
-of when human corrective structure can guide autonomous learning without
-requiring the robot to reproduce the human's actions.
+Our results suggest that sparse human corrections are useful not only for the
+actions they demonstrate, but also for the structure they reveal. Across five
+manipulation tasks, corrective movements occupy compact and stable subspaces,
+and preliminary comparisons with random subspaces show the importance of
+choosing appropriate directions for residual learning. The timing of
+corrections provides a complementary signal for deciding when refinement should
+occur, although its selectivity varies across tasks. ARC uses these signals to
+improve frozen policies through autonomous interaction rather than directly
+reproducing human actions; the reduced human effort is paid for with on the
+order of $10^5$ autonomous steps per task. Its limitations motivate further
+investigation into when corrective structure remains useful as the task
+configuration changes.
 
 %% Use plainnat to work nicely with natbib.
 \bibliographystyle{plainnat}
