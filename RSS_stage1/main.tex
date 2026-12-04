@@ -333,8 +333,8 @@ robot each method runs 12 trials per task; in simulation each method runs on
 the same 100 held-out test scenes per task, so we count base failures a method
 \emph{rescues} and base successes it \emph{breaks}. Shifted test scenes (Sec.~\ref{sec:res_generalization}) are selected
 by fixed criteria before any policy is run. Intervals are Wilson 95\%
-\cite{wilson1927probable}; differences between methods use paired 95\%
-intervals over the same scenes \cite{newcombe1998paired}.
+\cite{wilson1927probable}; method differences use paired 95\%
+intervals \cite{newcombe1998paired}.
 
 %===============================================================================
 \section{Preliminary Results}
@@ -378,9 +378,7 @@ performance to the base policy. These hardware gains come from 10--12
 corrected rollouts and about 30 autonomous rollouts per task, without updating
 the base policy. In simulation, ARC achieves the highest success
 rate on Threading, primarily by recovering failures while preserving the base
-policy's successful behavior. On Hammer, all three refinement methods achieve
-comparable performance. ARC modifies the base action on only 5--7\% of
-simulated steps.
+policy's successful behavior. On Hammer, all three methods perform comparably. ARC modifies the base action on only 5--7\% of simulated steps.
 
 \subsection{What structure do corrections provide, and does it support refinement?}
 \label{sec:res_structure}
@@ -414,26 +412,29 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
 \vspace{-8pt}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\textwidth]{figures/F_explore.pdf}
-    \vspace{-4pt}
-    \caption{\textbf{Exploration inside WHERE on one Threading scene} that the
-    base fails. The scene is replayed with no residual and with one
-    human-scale step ($\pm\sigma_k$) along each of the first two human
-    directions, applied only while the gate is open (frames: end of episode;
-    blue success, red failure). Right: the probes in the coefficient plane and
-    the coefficients ARC's trained actor chose on this scene at each gate-open
-    tick. One illustrative scene, not population-level evidence.}
-    \label{fig:explore}
+    \includegraphics[width=\linewidth]{figures/F3_swing.pdf}
+    \vspace{-14pt}
+    \caption{\textbf{Outcome changes between consecutive exploration budgets.}
+    From one budget to the next (0: frozen base; 5--30: exploration scenes
+    used, of 30, with matched environment steps), bars count test scenes that
+    switch from failure to success (recoveries, up) or from success to failure
+    (regressions, down); counts are per step, not cumulative. Independently
+    trained policies, one RL seed each; 100 test scenes per task.}
+    \label{fig:limited}
     \vspace{-10pt}
-\end{figure*}
+\end{figure}
 
-Fig.~\ref{fig:explore} illustrates how the corrective subspace supports
-exploration. On a Threading scene where the base policy fails, different
-movements within the subspace lead to different task outcomes. Through these
-contrasting experiences, the actor learns to combine the directions that led
-to success.
+\textbf{How stable is refinement as interaction grows?} We train ARC and full
+joint-space residual policies on increasing subsets of the exploration data,
+using matched environment-step budgets, and track changes in task outcomes
+between consecutive budgets (Fig.~\ref{fig:limited}). ARC exhibits fewer
+regressions across both tasks, even though the two methods achieve comparable
+success rates at the largest budget. Across all evaluated budget transitions,
+ARC produces 57\% fewer regression events. These preliminary results suggest
+that human corrective structure can make residual refinement more consistent as
+additional autonomous experience becomes available.
 
 Does the benefit come simply from reducing the action-space dimension, or
 does the choice of directions matter? To investigate this, we replace $B_H$
@@ -447,11 +448,10 @@ difference is primarily due to the random subspace disrupting behaviors that
 the base policy already performs successfully (20 base successes broken,
 against 5 for $B_H$). These preliminary results suggest that the geometry of
 human corrections, rather than dimensionality reduction alone, can provide
-useful structure for residual learning. The Hammer comparison uses a single
-training seed; on Threading, one unrestricted and one $B_H$-orthogonal random
-subspace are compared with $B_H$ after the same single collect--update round
-(82\%, not the final 85\%), and $B_H$ outperforms each (paired
-sign test $p \le 0.001$).
+useful structure for residual learning. Each comparison uses one RL seed; on
+Threading, an unrestricted and a $B_H$-orthogonal random subspace are compared
+after one collect--update round ($B_H$ 82\%, not the final 85\%; paired sign
+test $p \le 0.001$).
 
 % Firas: You mean if we train on the phase where the correction happens instead of before, the gate never opens? I am not sure there is value in demonstrating that.
 \textbf{WHEN: localizing corrective opportunities.} The learned gates predict
@@ -466,20 +466,17 @@ the human would correct, which need not be when it is necessary.
 \textbf{WHAT: learning rather than imitating corrections.} To isolate the
 effect of reward-driven learning, we compare ARC with a supervised residual
 constrained to the same corrective subspace and bounds. On 2,499 identical
-gate-open states from marker insertion, ARC predicts substantially smaller
-joint corrections than the supervised residual (median maximum residual of
+gate-open states from marker insertion, ARC predicts much smaller joint
+corrections than the supervised residual (median maximum residual
 $0.14^\circ$ vs.\ $0.52^\circ$), and where both predict a non-trivial first
-coefficient, the two agree in sign on only 38\% of states. This suggests that
-corrections can guide exploration without specifying the action to execute.
+coefficient they agree in sign on only 38\% of states. This suggests
+corrections can guide exploration without specifying the action.
 % Firas: This is justified by the fact that ARC sees failures and successes and learns to lean towards successes while avoiding failures. But we never mention how much data TD3 had in total and this is the biggest missing element.
 
 % Firas: This result is very strange. How sure are we this was implemented correctly? residual bounds and exploration noise magnitudes correspond to our tasks? You say its untrained checkpoint reproduces the base. is this only because the network is initialized as zeros? We can't keep the result like this.
-\textbf{Unstructured residual RL.} ResFiT fails to improve either simulated
-base policy under the evaluated configuration. During training, its residuals
-saturate at their action bounds, and task success falls to zero. As the method
-differs from ARC in both its exploration strategy and learning configuration,
-this result does not isolate the benefit of human-derived directions; the
-subspace comparisons above test this more directly.
+\textbf{Unstructured residual RL.} ResFiT saturates its residual bounds and
+reaches zero success on both tasks; it differs from ARC beyond its
+exploration space, so Fig.~\ref{fig:limited} tests H1 more directly.
 
 \subsection{Does ARC remain useful in unseen configurations?}
 \label{sec:res_generalization}
@@ -489,9 +486,8 @@ subspace comparisons above test this more directly.
     \includegraphics[width=\linewidth]{figures/S1_generalization.pdf}
     \vspace{-16pt}
     \caption{\textbf{Unseen object placements.} Success on 100 scenes per
-    condition; 1.5$\times$ and 2$\times$ enlarge the benchmark's placement
-    region, and every shifted scene starts outside the region used for
-    corrections and RL. Error bars: Wilson 95\% intervals. On Hammer, ARC's
+    condition; 1.5$\times$ and 2$\times$ enlarge the placement region, and
+    every shifted scene starts outside the training region. Error bars: Wilson 95\% intervals. On Hammer, ARC's
     paired gain over HG-DAgger is $+21$ and $+9$ points (95\% intervals
     $[11.5, 30.0]$ and $[1.6, 16.2]$).}
     \label{fig:generalization}
@@ -499,11 +495,10 @@ subspace comparisons above test this more directly.
 \end{figure}
 
 % Firas: by fine-tuning you mean HG-Dagger right? better reuse the same word. On the other hand, fine-tuning is + 1 point with respect to ARC?
-All demonstrations, human corrections and RL rollouts were collected within
-the benchmark's default object placement region. To evaluate generalization,
-we use its perturbations \cite{morgan2026colosseumv2} to enlarge this region by
-$1.5\times$ and $2\times$ and evaluate on unseen object placements without
-additional corrections or training (Fig.~\ref{fig:generalization}). On Hammer,
+All demonstrations, corrections and RL rollouts come from the benchmark's
+default placement region; we enlarge it by $1.5\times$ and $2\times$ with its
+perturbations \cite{morgan2026colosseumv2} and evaluate on unseen placements
+without additional corrections or training (Fig.~\ref{fig:generalization}). On Hammer,
 ARC and HG-DAgger achieve the same success rate within the training region, but
 differ under unseen placements, where ARC retains a higher success rate while
 preserving most of the base policy's successes. On Threading, the base policy
@@ -516,59 +511,50 @@ sufficient competence in the new configuration.
 \section{Planned Validation (Stage 2)}
 \label{sec:plan}
 
-\begin{table}[t]
-\centering
-\caption{Controlled comparisons. All share the base checkpoint, actor
-capacity, interaction budget and evaluation scenes, with comparable residual
-bounds: random subspaces (unrestricted and $B_H$-orthogonal) use the human
-scales and ARC's per-joint and $\ell_2$ bounds; the full space uses per-joint
-bounds $\alpha\sum_k |B_{jk}|\sigma_k$, which contain ARC's box.}
-\label{tab:plan}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llll@{}}
-\toprule
-Variant & Gate & Residual space & Objective \\
-\midrule
-ARC & human-derived & $B_H$ & TD3 \\
-Random WHERE & same & matched random & TD3 \\
-Full WHERE & same & all $m$ joints & TD3 \\
-No WHEN & always on & $B_H$ & TD3 \\
-\bottomrule
-\end{tabular}
-\vspace{-8pt}
-\end{table}
+Our preliminary findings motivate a deeper investigation of the information
+encoded in human corrections.
 
-Our preliminary findings motivate a deeper investigation into the role of human
-corrective structure in autonomous policy refinement. We will extend our
-evaluation to additional Colosseum V2 tasks and include HG-DAgger on hardware to
-ensure consistent comparisons across both platforms.
-
-\textbf{Structured exploration (H1).} We will investigate how the benefits of
-human-derived corrective directions vary across tasks by comparing them with
-multiple random subspaces and full-dimensional residual exploration across RL
-seeds, under comparable interaction budgets and residual bounds
-(Table~\ref{tab:plan}). This will help distinguish the benefit of human
-corrective geometry from that of dimensionality reduction alone. We will
-further evaluate whether subspaces extracted from one task can support
-refinement on another, to understand whether human corrections capture
-transferable manipulation structure or directions specific to individual
-tasks.
+\textbf{Structured exploration (H1).} We will extend our comparisons with
+random subspaces and full joint-space exploration across interaction budgets
+and RL seeds to understand how human corrective geometry, beyond
+dimensionality reduction alone, affects exploration efficiency and the
+preservation of successful behavior. Random subspaces will
+match ARC's dimension, human scales and bounds; the full space will use
+per-joint bounds $\alpha\sum_k |B_{jk}|\sigma_k$, which contain ARC's feasible
+region; all variants will share the base checkpoint, actor capacity, budget
+and test scenes.
+We will also vary the residual bounds
+to study the trade-off between corrective flexibility and behavioral
+stability. Beyond transferring corrective subspaces across tasks,
+we will examine how their geometry varies across different phases of the same
+task. Comparing fixed and state-dependent subspaces will reveal whether
+corrections capture task-level structure or require state-dependent
+representations.
 
 \textbf{Temporal localization (H2).} We will compare the learned gate with an
-always-active residual while keeping the corrective subspace, residual bounds
-and learning algorithm unchanged. This will help distinguish the contribution
-of temporal localization from the effect of restricting residual magnitude in
-preserving successful base-policy behavior. We will also vary the
-pre-correction labeling window to investigate how early the need for refinement
-can be identified from autonomous policy states.
+always-active residual under the same corrective subspace, bounds and training
+conditions. This will help distinguish the contribution of correction timing
+from that of bounded residuals in preserving successful behavior, and determine
+whether a simpler gating strategy would suffice. We will also vary the
+pre-correction labeling window to study the trade-off between anticipating
+corrective opportunities and unnecessarily modifying the base policy.
 
-\textbf{Generalization (H3).} We will extend our evaluation to additional
-object placement perturbations and analyze the resulting trajectories to
-understand which failures remain locally correctable. By distinguishing
-failures that occur before the precision-critical interaction from those that
-occur during it, we will investigate whether the limits of residual
-generalization arise from the competence of the frozen base policy or from the
-learned corrective behavior itself.
+\textbf{Generalization (H3).} We will evaluate additional object placement
+perturbations and analyze the resulting trajectories to understand which
+failures remain locally correctable. By examining whether the base policy
+reaches the precision-critical interaction and whether ARC recovers failures
+within this phase, we will investigate whether the limits of generalization
+arise from the base policy's competence or from the learned
+corrections.
+
+We will investigate all three hypotheses across additional simulation
+environments and scene configurations, focusing on precision-critical
+manipulation tasks such as constrained insertion, alignment and multi-stage
+assembly. We will also extend our evaluation beyond ACT to generative policies
+such as Diffusion Policy. This broader evaluation will help establish how the
+observed benefits depend on task characteristics, scene configurations and the
+underlying policy architecture. On hardware, we will additionally evaluate
+HG-DAgger to maintain consistent baseline comparisons across both platforms.
 
 %===============================================================================
 \section{Discussion and Conclusion}
@@ -576,15 +562,15 @@ learned corrective behavior itself.
 
 Our results suggest that sparse human corrections are useful not only for the
 actions they demonstrate, but also for the structure they reveal. Across five
-manipulation tasks, corrective movements occupy compact and stable subspaces,
-and preliminary comparisons with random subspaces show the importance of
-choosing appropriate directions for residual learning. The timing of
-corrections provides a complementary signal for deciding when refinement should
-occur, although its selectivity varies across tasks. ARC uses these signals to
-improve frozen policies through autonomous interaction rather than directly
-reproducing human actions; the reduced human effort is paid for with
-autonomous interaction (about 30 rollouts per hardware task and on the order of
-$10^5$ steps per simulated task).
+manipulation tasks, corrective movements occupy compact and stable subspaces.
+Preliminary comparisons with alternative exploration spaces suggest that
+human-derived directions can guide residual learning while helping preserve
+previously successful behavior. The timing of corrections provides a
+complementary signal for deciding when refinement should occur, although its
+selectivity varies across tasks. ARC uses these signals to improve frozen
+policies through autonomous interaction rather than by reproducing human
+actions, at a cost of about 30 rollouts per hardware task and ${\sim}10^5$
+environment steps per simulated task.
 
 %% Use plainnat to work nicely with natbib.
 \bibliographystyle{plainnat}
