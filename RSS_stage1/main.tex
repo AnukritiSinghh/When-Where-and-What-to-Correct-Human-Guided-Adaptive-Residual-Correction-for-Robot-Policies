@@ -428,13 +428,15 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
 
 \textbf{How stable is refinement as interaction grows?} We train ARC and full
 joint-space residual policies on increasing subsets of the exploration data,
-using matched environment-step budgets, and track changes in task outcomes
-between consecutive budgets (Fig.~\ref{fig:limited}). ARC exhibits fewer
-regressions across both tasks, even though the two methods achieve comparable
-success rates at the largest budget. Across all evaluated budget transitions,
-ARC produces 57\% fewer regression events. These preliminary results suggest
-that human corrective structure can make residual refinement more consistent as
-additional autonomous experience becomes available.
+with matched step budgets, and track outcome changes between consecutive
+budgets (Fig.~\ref{fig:limited}). Across these
+transitions, full joint-space exploration produces more recoveries
+(29 vs.\ 21 on Threading, 50 vs.\ 21 on Hammer), but also substantially
+more regressions (21 vs.\ 11 and 44 vs.\ 17, respectively).
+Despite comparable success rates at the largest budget, ARC exhibits
+greater consistency in preserving successful behavior across budgets.
+These preliminary results suggest that human corrective structure
+can make residual refinement more reliable as autonomous experience grows.
 
 Does the benefit come simply from reducing the action-space dimension, or
 does the choice of directions matter? To investigate this, we replace $B_H$
@@ -476,7 +478,7 @@ corrections can guide exploration without specifying the action.
 % Firas: This result is very strange. How sure are we this was implemented correctly? residual bounds and exploration noise magnitudes correspond to our tasks? You say its untrained checkpoint reproduces the base. is this only because the network is initialized as zeros? We can't keep the result like this.
 \textbf{Unstructured residual RL.} ResFiT saturates its residual bounds and
 reaches zero success on both tasks; it differs from ARC beyond its
-exploration space, so Fig.~\ref{fig:limited} tests H1 more directly.
+exploration space, so Fig.~\ref{fig:limited} tests H1 better.
 
 \subsection{Does ARC remain useful in unseen configurations?}
 \label{sec:res_generalization}
@@ -544,8 +546,7 @@ perturbations and analyze the resulting trajectories to understand which
 failures remain locally correctable. By examining whether the base policy
 reaches the precision-critical interaction and whether ARC recovers failures
 within this phase, we will investigate whether the limits of generalization
-arise from the base policy's competence or from the learned
-corrections.
+arise from the base policy's competence or from ARC itself.
 
 We will investigate all three hypotheses across additional simulation
 environments and scene configurations, focusing on precision-critical
