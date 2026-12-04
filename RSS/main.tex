@@ -89,7 +89,7 @@ this possible.}
 \new{Imitation learning has enabled visuomotor policies to perform
 increasingly complex manipulation tasks, from task-specific
 policies trained on demonstrations to general-purpose
-vision-language-action (VLA) models
+Vision-Language-Action (VLA) models
 \cite{zhao2023learningfinegrainedbimanualmanipulation,
 chi2024diffusionpolicyvisuomotorpolicy,
 brohan2023rt2,kim2024openvla,black2024pi0}.
@@ -122,8 +122,8 @@ motivate focusing residual learning on the times and
 directions most relevant to the remaining failures.
 (Sec.~\ref{sec:res_baselines}).
 
-Sparse human corrections provide a natural source of information
-for answering these questions. During an autonomous rollout, a
+Sparse human corrections are a natural source of information
+for answering these questions. During policy execution, a
 human can intervene when the policy needs assistance by adding
 a small adjustment to its action; we call such an additive
 intervention a \emph{correction}. Existing approaches often use
@@ -131,29 +131,27 @@ these corrections as supervision, either by aggregating them
 into the policy's training data, as in HG-DAgger
 \cite{kelly2019hgdagger}, or by learning a separate steering
 policy \cite{murray2026flowdagger,lu2026unisteer}.
-However, a human correction contains information beyond the
-action itself. The moment a correction begins indicates when the
-base policy requires assistance, while the coordinated movements
-used during correction reveal directions in the action space
-that may be useful for recovery. Moreover, the observed
+However,  the observed
 corrective action need not be optimal: it is a response to a
 particular encountered state, and its downstream consequences
 may not lead to task success \cite{zhao2025silri}.
 Imitating the correction is therefore neither necessary nor
 sufficient. We argue that corrections should not be imitated,
-but used as structure for autonomous refinement.
+but used as structure for autonomous refinement. Instead, a human correction contains information beyond the
+corrective action itself. The time when correction begins is useful is knowing when the
+base policy requires assistance, while the coordinated movements
+used during correction reveal directions in the action space
+that may be useful for recovery.
 
 We introduce \textbf{Adaptive Residual Correction (ARC)}, a
 lightweight post-training method that uses sparse human
 corrections to structure reward-driven residual learning around
 a frozen base policy (Fig.~\ref{fig:arc_overview}).
 ARC separates three sources of information from the correction
-process. \textbf{WHEN} learns a gate, which decides at each moment of
-autonomous execution whether the residual correction should be
-applied or the base policy should act unchanged. Because no human is
+process. \textbf{WHEN} learns a gate, which decides whether the residual correction should be
+applied or the base policy should act unchanged at any given point. Because no human is
 present at deployment, the gate is trained on the robot's own
-states just before a correction, not on states the human has
-already altered. \textbf{WHERE} uses
+states just \emph{before} a correction, rather than the states the human corrected and altered during the correction phase. \textbf{WHERE} uses
 the geometry of human corrective movements to construct a
 compact, task-specific subspace that guides exploration and
 constrains the learned residual. Finally, \textbf{WHAT} uses
@@ -230,7 +228,7 @@ interventions into the policy's training set and retrain it, iterating with
 fresh interventions on each updated policy. Recent methods convert corrective
 actions into supervision for lightweight steering modules, either in a
 generative policy's latent space \cite{murray2026flowdagger} or through noise
-steering of a vision-language-action model \cite{lu2026unisteer}. These methods
+steering of a VLA model \cite{lu2026unisteer}. These methods
 treat the observed correction as the target. ARC uses the same kind of data but
 never regresses onto the human action: corrections determine when and in which
 directions a residual may act, and reward decides its value. We compare against
@@ -244,7 +242,7 @@ objectives because interventions can be suboptimal. Q-OIL
 \cite{teegavarapu2026qoil} shows that treating noisy corrections optimistically
 in value learning can outperform both imitating them and adding them naively
 to replay. RL Token \cite{xu2026rltoken} trains a small RL policy on a compact
-interface to a frozen vision-language-action model and compares it with
+interface to a frozen VLA model and compares it with
 DAgger-style fine-tuning on human interventions. Wang et
 al.~\cite{wang2026correctiontiming} show that intervention timing carries
 information beyond the corrective trajectory. ARC shares the view that
