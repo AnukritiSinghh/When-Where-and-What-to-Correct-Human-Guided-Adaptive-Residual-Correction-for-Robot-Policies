@@ -25,7 +25,7 @@
 
 \title{When, Where, and What to Correct: Human-Guided\\Adaptive Residual Correction for Robot Policies}
 
-\author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
+\author{Author Names Omitted for Anonymous Review. Paper-ID [2106]}
 
 \maketitle
 
@@ -428,14 +428,15 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
 
 \textbf{How stable is refinement as interaction grows?} We train ARC and full
 joint-space residual policies on increasing subsets of the exploration data
-and track outcome changes between consecutive
-budgets (Fig.~\ref{fig:limited}). Across these
-transitions, full joint-space exploration produces more recoveries
-(29 vs.\ 24 on Threading, 50 vs.\ 21 on Hammer), but also substantially
-more regressions (21 vs.\ 11 and 44 vs.\ 17, respectively).
-Despite comparable success rates at the largest budget, ARC exhibits
-greater consistency in preserving successful behavior across budgets.
-These preliminary results suggest that human corrective structure
+and track outcome changes between consecutive budgets
+(Fig.~\ref{fig:limited}). Across these transitions, full joint-space
+exploration produces more recoveries (29 vs.\ 24 on Threading, 50 vs.\ 21 on
+Hammer), but also substantially more regressions (21 vs.\ 11 and 44 vs.\ 17,
+respectively). These recoveries include previously successful scenes that
+regressed at an earlier budget, rather than exclusively failures of the
+frozen base policy. Despite comparable success rates at the largest budget,
+ARC exhibits greater consistency in preserving successful behavior across
+budgets. These preliminary results suggest that human corrective structure
 can make residual refinement more reliable as autonomous experience grows.
 
 Does the benefit come simply from reducing the action-space dimension, or
@@ -550,7 +551,7 @@ arise from the base policy's competence or from ARC itself.
 We will investigate all three hypotheses across additional simulation
 environments and scene configurations, focusing on precision-critical
 manipulation tasks such as constrained insertion, alignment and multi-stage
-assembly. We will also extend our evaluation beyond ACT to generative policies
+assembly. We will also use other base policies besides ACT, specifically generative policies
 such as Diffusion Policy. This broader evaluation will help establish how the
 observed benefits depend on task characteristics, scene configurations and the
 underlying policy architecture. On hardware, we will additionally evaluate
