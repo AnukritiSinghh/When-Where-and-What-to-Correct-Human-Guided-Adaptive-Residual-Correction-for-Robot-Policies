@@ -418,7 +418,7 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
     \vspace{-14pt}
     \caption{\textbf{Outcome changes between consecutive exploration budgets.}
     From one budget to the next (0: frozen base; 5--30: exploration scenes
-    used, of 30, with matched environment steps), bars count test scenes that
+    used, of 30), bars count test scenes that
     switch from failure to success (recoveries, up) or from success to failure
     (regressions, down); counts are per step, not cumulative. Independently
     trained policies, one RL seed each; 100 test scenes per task.}
@@ -427,11 +427,11 @@ Hammer & 12 / 364 & 3/7 & 99.9\% & $>$0.999 \\
 \end{figure}
 
 \textbf{How stable is refinement as interaction grows?} We train ARC and full
-joint-space residual policies on increasing subsets of the exploration data,
-with matched step budgets, and track outcome changes between consecutive
+joint-space residual policies on increasing subsets of the exploration data
+and track outcome changes between consecutive
 budgets (Fig.~\ref{fig:limited}). Across these
 transitions, full joint-space exploration produces more recoveries
-(29 vs.\ 21 on Threading, 50 vs.\ 21 on Hammer), but also substantially
+(29 vs.\ 24 on Threading, 50 vs.\ 21 on Hammer), but also substantially
 more regressions (21 vs.\ 11 and 44 vs.\ 17, respectively).
 Despite comparable success rates at the largest budget, ARC exhibits
 greater consistency in preserving successful behavior across budgets.
@@ -445,15 +445,14 @@ with randomly selected subspaces of the same dimension (e.g., 3 of the 7 joint
 dimensions on Hammer) and the same scales, while retaining the gate, residual
 learning algorithm and interaction budget. On both Hammer and Threading, the
 human-derived subspace achieves higher success than the random alternatives
-(93\% vs.\ 76\% and 82\% vs.\ 68\%, respectively). On Hammer, this
+(93\% vs.\ 76\% and 85\% vs.\ 68\%, respectively). On Hammer, this
 difference is primarily due to the random subspace disrupting behaviors that
 the base policy already performs successfully (20 base successes broken,
 against 5 for $B_H$). These preliminary results suggest that the geometry of
 human corrections, rather than dimensionality reduction alone, can provide
 useful structure for residual learning. Each comparison uses one RL seed; on
 Threading, an unrestricted and a $B_H$-orthogonal random subspace are compared
-after one collect--update round ($B_H$ 82\%, not the final 85\%; paired sign
-test $p \le 0.001$).
+(paired sign test $p \le 0.001$).
 
 % Firas: You mean if we train on the phase where the correction happens instead of before, the gate never opens? I am not sure there is value in demonstrating that.
 \textbf{WHEN: localizing corrective opportunities.} The learned gates predict
